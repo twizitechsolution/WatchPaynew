@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="16" fill="#F0EDFF"/>
+  <polygon points="24,18 38,32 24,46" fill="#4B32C3"/>
+  <polygon points="34,18 48,32 34,46" fill="#059669"/>
+</svg>

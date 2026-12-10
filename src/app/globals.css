@@ -1,0 +1,366 @@
+@import "tailwindcss";
+
+:root {
+  --studio-bg: #E9EEF5;
+  --bg: #F5F6FA;
+  --surface: #FFFFFF;
+  --surface-muted: #F5F6FA;
+  --border: #ECEFF4;
+  --border-strong: #DCE2EC;
+  --navy: #092D70;
+  --navy-mid: #0875D1;
+  --blue: #0875D1;
+  --blue-bright: #12B9D5;
+  --blue-soft: #EAF3FF;
+  --text: #303B4D;
+  --text-secondary: #7B8492;
+  --text-muted: #7B8492;
+  --success: #16A34A;
+  --warning: #EAB308;
+  --danger: #DC2626;
+  --radius: 16px;
+  --radius-sm: 12px;
+  --shadow-card: 0 2px 12px rgba(9, 45, 112, 0.045);
+  --shadow-float: 0 12px 28px rgba(8, 117, 209, 0.22);
+  --font: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--studio-bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow-x: hidden;
+  -webkit-tap-highlight-color: transparent;
+  scroll-behavior: smooth;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Native Mobile Application Frame */
+.wp-mobile-frame {
+  background-color: var(--bg);
+  min-height: 100vh;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .wp-mobile-frame {
+    max-width: 440px;
+    margin: 0 auto;
+    box-shadow: 0 0 48px rgba(11, 19, 43, 0.1);
+    border-left: 1px solid #DDE3EC;
+    border-right: 1px solid #DDE3EC;
+  }
+}
+
+/* Premium Fintech Blue Gradient (Reference Palette: #092D70 -> #0875D1 -> #12B9D5) */
+.wp-fintech-card {
+  background: linear-gradient(135deg, #092D70 0%, #0875D1 56%, #12B9D5 100%);
+}
+
+/* Fintech Card Surface */
+.wp-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease;
+}
+
+/* Subtle Native Micro-Animations */
+@keyframes wp-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.wp-animate-in {
+  animation: wp-fade-up 260ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wp-animate-in,
+  .wp-marquee-track {
+    animation: none !important;
+  }
+  * {
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Marquee Notice */
+@keyframes wp-marquee {
+  0% {
+    transform: translateX(100%);
+  }
+  100% {
+    transform: translateX(-100%);
+  }
+}
+
+.wp-marquee-track {
+  display: inline-block;
+  white-space: nowrap;
+  animation: wp-marquee 24s linear infinite;
+}
+
+.wp-marquee-track:hover {
+  animation-play-state: paused;
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+
+::-webkit-scrollbar-track {
+  background: #F1F5F9;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #CBD5E1;
+  border-radius: 3px;
+}
+
+/* Truecaller Bank SMS Notification Popup (.sms-toast) */
+#smsToastContainer {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2147483647;
+  display: block;
+  pointer-events: none;
+}
+#smsToastContainer > * {
+  pointer-events: auto;
+}
+.sms-toast {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  max-width: 420px;
+  width: calc(100% - 16px);
+  background: #1A73E8;
+  border-radius: 18px;
+  padding: 0 4px 4px;
+  overflow: hidden;
+  box-shadow: 0 14px 36px rgba(11, 19, 43, 0.32);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  transform: translateX(-50%);
+  color: #ffffff;
+}
+.sms-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #1A73E8;
+  color: #fff;
+  padding: 10px 14px 9px;
+}
+.sms-brand {
+  font-size: 16px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.2px;
+}
+.sms-bar-meta {
+  flex: 1;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+.sms-close {
+  border: none;
+  background: transparent;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 4px;
+}
+.sms-card {
+  background: #000000;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.sms-body {
+  padding: 11px 16px 8px;
+}
+.sms-bank-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+img.sms-bank-logo {
+  display: block;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 1px solid #e8e6e3;
+  padding: 2px;
+  object-fit: contain;
+  object-position: center;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  flex-shrink: 0;
+}
+.sms-bank-name {
+  font-size: 16px;
+  font-weight: 700;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+}
+.sms-credit {
+  margin-top: 6px;
+  font-size: 25px;
+  font-weight: 800;
+  color: #00C853;
+  line-height: 1.2;
+}
+.sms-text {
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: #9AA0A6;
+}
+.sms-text b {
+  color: #ffffff;
+}
+.sms-ai {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  color: #9AA0A6;
+}
+.sms-actions {
+  background: #0A1424;
+  border-top: 1px solid #16233A;
+}
+.sms-act {
+  width: 100%;
+  background: transparent;
+  border: none;
+  padding: 10px 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #5B9BFF;
+  cursor: pointer;
+}
+.sms-act:hover {
+  background: rgba(91, 155, 255, 0.08);
+}
+
+/* UPI / Paytm Banner Notification Popup (.paytm-toast) */
+.paytm-toast {
+  position: fixed;
+  left: 50%;
+  top: 10px;
+  width: calc(100% - 18px);
+  max-width: 420px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 18px 16px 16px;
+  background: rgba(11, 19, 43, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 24px;
+  box-shadow: 0 18px 40px rgba(11, 19, 43, 0.35);
+  -webkit-backdrop-filter: blur(12px) saturate(150%);
+  backdrop-filter: blur(12px) saturate(150%);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  color: #ffffff;
+  cursor: pointer;
+  transform: translate(-50%, 0);
+  z-index: 2147483647;
+}
+.paytm-icon {
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #0a2f74;
+}
+.paytm-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.paytm-copy {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.paytm-title-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.paytm-title {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: #ffffff;
+  min-width: 0;
+}
+.paytm-title-text {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paytm-now {
+  font-size: 12px;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.7);
+  white-space: nowrap;
+}
+.paytm-sub {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.35;
+  color: rgba(255, 255, 255, 0.78);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.paytm-pill {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 4px;
+  background: rgba(255, 255, 255, 0.28);
+  border-radius: 3px;
+}

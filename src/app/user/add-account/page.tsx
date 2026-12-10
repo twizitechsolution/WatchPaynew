@@ -1,0 +1,502 @@
+"use client";
+
+import React, { useState } from "react";
+import { createPortal } from "react-dom";
+import Link from "next/link";
+import {
+  Building2,
+  Landmark,
+  Briefcase,
+  Smartphone,
+  CheckCircle2,
+  X,
+} from "lucide-react";
+import { useToast } from "@/components/ToastProvider";
+
+type AccountType = "SAVING" | "CURRENT" | "CORPORATE" | "UPI";
+
+const TYPES: { id: AccountType; label: string; desc: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: "SAVING", label: "Savings Account", desc: "Personal savings bank account", icon: Landmark },
+  { id: "CURRENT", label: "Current Account", desc: "Business current account", icon: Building2 },
+  { id: "CORPORATE", label: "Corporate Account", desc: "Enterprise bank account", icon: Briefcase },
+  { id: "UPI", label: "UPI ID", desc: "Verified UPI handle", icon: Smartphone },
+];
+
+const UPI_APPS: { name: string; logo: string }[] = [
+  { name: "Google Pay", logo: "/assets/img/upi/gpay.svg" },
+  { name: "PhonePe", logo: "/assets/img/upi/phonepe.svg" },
+  { name: "Paytm", logo: "/assets/img/banks/paytm-mark.jpg" },
+  { name: "Navi", logo: "/assets/img/upi/navi.svg" },
+  { name: "BHIM", logo: "/assets/img/upi/bhim.svg" },
+  { name: "Amazon Pay", logo: "/assets/img/upi/amazonpay.svg" },
+  { name: "CRED", logo: "/assets/img/upi/cred.svg" },
+  { name: "Super.money", logo: "/assets/img/upi/supermoney.svg" },
+  { name: "WhatsApp Pay", logo: "/assets/img/upi/whatsapp.svg" },
+  { name: "Other", logo: "/assets/img/upi/upi-default.svg" },
+];
+
+export default function AddAccountPage() {
+  const { showToast } = useToast();
+
+  const [step, setStep] = useState(1);
+  const [selectedType, setSelectedType] = useState<AccountType | null>(null);
+
+  const [holderName, setHolderName] = useState("");
+  const [bankName, setBankName] = useState("");
+  const [accountNumber, setAccountNumber] = useState("");
+  const [confirmAccountNumber, setConfirmAccountNumber] = useState("");
+  const [ifscCode, setIfscCode] = useState("");
+  const [branchName, setBranchName] = useState("");
+  const [registeredMobile, setRegisteredMobile] = useState("");
+  const [upiId, setUpiId] = useState("");
+  const [upiApp, setUpiApp] = useState("PhonePe");
+  const [accountPin, setAccountPin] = useState("");
+
+  const [upiModalOpen, setUpiModalOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [createdId, setCreatedId] = useState<number | null>(null);
+  const [error, setError] = useState("");
+
+  function handleStep2Next(e: React.FormEvent) {
+    e.preventDefault();
+    setError("");
+
+    if (!/^\d{10}$/.test(registeredMobile)) {
+      setError("Registered mobile number must be 10 digits.");
+      return;
+    }
+    if (!/^\d{4,6}$/.test(accountPin)) {
+      setError("Account PIN must be 4-6 digits.");
+      return;
+    }
+
+    if (selectedType === "UPI") {
+      if (!upiId.includes("@")) {
+        setError("Please enter a valid UPI ID (e.g. name@upi).");
+        return;
+      }
+    } else {
+      if (!holderName.trim() || !bankName.trim()) {
+        setError("Account Holder Name and Bank Name are required.");
+        return;
+      }
+      if (accountNumber.length < 6 || accountNumber !== confirmAccountNumber) {
+        setError("Account numbers must match and be at least 6 digits.");
+        return;
+      }
+      if (!/^[A-Za-z0-9]{11}$/.test(ifscCode.trim())) {
+        setError("IFSC Code must be 11 alphanumeric characters.");
+        return;
+      }
+    }
+
+    setStep(3);
+  }
+
+  async function handleFinalSubmit() {
+    if (!selectedType) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const res = await fetch("/api/accounts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          type: selectedType,
+          holderName: selectedType === "UPI" ? undefined : holderName.trim(),
+          bankName: selectedType === "UPI" ? undefined : bankName.trim(),
+          accountNumber: selectedType === "UPI" ? undefined : accountNumber.trim(),
+          confirmAccountNumber: selectedType === "UPI" ? undefined : confirmAccountNumber.trim(),
+          ifscCode: selectedType === "UPI" ? undefined : ifscCode.trim().toUpperCase(),
+          branchName: selectedType === "UPI" ? undefined : branchName.trim(),
+          registeredMobile: registeredMobile.trim(),
+          upiApp: selectedType === "UPI" ? upiApp : undefined,
+          upiId: upiId.trim() || undefined,
+          accountPin: accountPin.trim(),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setError(data.message || "Failed to add account");
+        setSubmitting(false);
+        return;
+      }
+      setCreatedId(data.account.id);
+      showToast("Account linked successfully.", "success");
+      setStep(4);
+    } catch {
+      setError("Network error. Please try again.");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const inputCls =
+    "w-full h-11 px-3.5 rounded-xl bg-white border border-[#ECEFF4] text-sm text-[#303B4D] placeholder-[#7B8492] focus:outline-none focus:border-[#0875D1] focus:ring-2 focus:ring-[#0875D1]/15 transition";
+
+  const typeColors: Record<AccountType, string> = {
+    SAVING: "bg-[#EAF3FF] text-[#0875D1]",
+    CURRENT: "bg-[#F4ECFF] text-[#8B5CF6]",
+    CORPORATE: "bg-[#FFF2E7] text-[#F97316]",
+    UPI: "bg-[#EAF9F0] text-[#16A34A]",
+  };
+
+  return (
+    <div className="space-y-4 wp-animate-in">
+      {/* Unified Gradient Header (No back arrow) */}
+      <div className="-mx-4 -mt-4 wp-fintech-card px-5 pt-5 pb-10 rounded-b-[24px] text-white">
+        <h1 className="text-lg font-bold tracking-tight">Add Account</h1>
+        <p className="text-xs text-white/80 mt-0.5">Link a bank account or UPI ID</p>
+      </div>
+
+      {/* Overlapping 4-Step Stepper Card */}
+      <div className="-mt-7 relative z-10 bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_4px_16px_rgba(9,45,112,0.06)] p-2.5 grid grid-cols-4 gap-1.5">
+        {["1 Type", "2 Details", "3 Submit", "4 Done"].map((label, idx) => {
+          const active = step >= idx + 1;
+          return (
+            <div
+              key={label}
+              className={`py-2 px-1.5 rounded-xl text-center text-[11px] font-bold transition ${
+                active
+                  ? "bg-[#EAF3FF] text-[#0875D1]"
+                  : "bg-[#F5F6FA] text-[#7B8492]"
+              }`}
+            >
+              {label}
+            </div>
+          );
+        })}
+      </div>
+
+      {error && (
+        <div className="rounded-xl bg-red-50 border border-red-200 px-4 py-3 text-xs text-[#DC2626] font-medium">
+          {error}
+        </div>
+      )}
+
+      {step === 1 && (
+        <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] p-4 space-y-4">
+          <h2 className="text-sm font-bold text-[#303B4D]">Select Account Type</h2>
+          <div className="grid grid-cols-2 gap-3">
+            {TYPES.map((t) => {
+              const Icon = t.icon;
+              const isSelected = selectedType === t.id;
+              return (
+                <button
+                  key={t.id}
+                  type="button"
+                  onClick={() => setSelectedType(t.id)}
+                  className={`p-3.5 rounded-2xl border text-left transition cursor-pointer ${
+                    isSelected
+                      ? "bg-[#EAF3FF]/60 border-[#0875D1] ring-1 ring-[#0875D1]/25"
+                      : "bg-white border-[#ECEFF4] hover:border-[#CBD5E1]"
+                  }`}
+                >
+                  <div
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-2.5 ${typeColors[t.id]}`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <p className="font-bold text-[#303B4D] text-xs">{t.label}</p>
+                  <p className="text-[11px] text-[#7B8492] mt-0.5 leading-snug">{t.desc}</p>
+                </button>
+              );
+            })}
+          </div>
+
+          <button
+            type="button"
+            disabled={!selectedType}
+            onClick={() => setStep(2)}
+            className="w-full h-11 rounded-xl font-semibold text-white text-sm wp-fintech-card hover:opacity-95 disabled:opacity-40 active:scale-[0.98] transition cursor-pointer"
+          >
+            Continue
+          </button>
+        </div>
+      )}
+
+      {step === 2 && selectedType && (
+        <form onSubmit={handleStep2Next} className="wp-card p-5 space-y-4">
+          <h2 className="text-sm font-semibold text-[#0F172A]">
+            {selectedType === "UPI" ? "UPI Account Details" : "Bank Account Details"}
+          </h2>
+
+          {selectedType === "UPI" ? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">UPI App</label>
+                <button
+                  type="button"
+                  onClick={() => setUpiModalOpen(true)}
+                  className={`${inputCls} text-left flex items-center justify-between cursor-pointer`}
+                >
+                  <span className="flex items-center gap-2.5">
+                    <img
+                      src={UPI_APPS.find((a) => a.name === upiApp)?.logo || "/assets/img/upi/upi-default.svg"}
+                      alt={upiApp}
+                      className="w-5 h-5 rounded object-cover"
+                    />
+                    <span className="font-medium">{upiApp}</span>
+                  </span>
+                  <span className="text-xs font-semibold text-[#1D4ED8]">Change</span>
+                </button>
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">UPI ID *</label>
+                <input
+                  type="text"
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  placeholder="e.g. name@upi"
+                  required
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                  Account Holder Name *
+                </label>
+                <input
+                  type="text"
+                  value={holderName}
+                  onChange={(e) => setHolderName(e.target.value)}
+                  required
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">Bank Name *</label>
+                <input
+                  type="text"
+                  value={bankName}
+                  onChange={(e) => setBankName(e.target.value)}
+                  required
+                  className={inputCls}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                  Account Number *
+                </label>
+                <input
+                  type="text"
+                  value={accountNumber}
+                  onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                  required
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                  Confirm Account Number *
+                </label>
+                <input
+                  type="text"
+                  value={confirmAccountNumber}
+                  onChange={(e) => setConfirmAccountNumber(e.target.value.replace(/\D/g, ""))}
+                  required
+                  className={`${inputCls} font-mono`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">IFSC Code *</label>
+                <input
+                  type="text"
+                  value={ifscCode}
+                  onChange={(e) => setIfscCode(e.target.value.toUpperCase().slice(0, 11))}
+                  placeholder="e.g. SBIN0001523"
+                  required
+                  className={`${inputCls} font-mono uppercase`}
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                  Branch Name (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={branchName}
+                  onChange={(e) => setBranchName(e.target.value)}
+                  className={inputCls}
+                />
+              </div>
+              <div className="sm:col-span-2">
+                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                  UPI ID (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={upiId}
+                  onChange={(e) => setUpiId(e.target.value)}
+                  placeholder="e.g. name@ybl"
+                  className={inputCls}
+                />
+              </div>
+            </div>
+          )}
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                Registered Mobile Number *
+              </label>
+              <input
+                type="tel"
+                value={registeredMobile}
+                onChange={(e) => setRegisteredMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                placeholder="10-digit mobile number"
+                required
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                Account PIN (Required) *
+              </label>
+              <input
+                type="password"
+                value={accountPin}
+                onChange={(e) => setAccountPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                placeholder="4-6 digit PIN"
+                required
+                className={inputCls}
+              />
+            </div>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="flex-1 h-10 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] font-medium text-sm cursor-pointer"
+            >
+              Back
+            </button>
+            <button
+              type="submit"
+              className="flex-1 h-11 rounded-xl wp-fintech-card hover:opacity-95 text-white font-semibold text-sm active:scale-[0.98] transition cursor-pointer"
+            >
+              Continue
+            </button>
+          </div>
+        </form>
+      )}
+
+      {step === 3 && selectedType && (
+        <div className="wp-card p-5 space-y-5">
+          <h2 className="text-sm font-semibold text-[#0F172A]">Review &amp; Submit</h2>
+          <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] space-y-2 text-xs">
+            <p><span className="text-[#64748B]">Type:</span> <strong className="text-[#0F172A]">{selectedType}</strong></p>
+            {selectedType === "UPI" ? (
+              <>
+                <p><span className="text-[#64748B]">UPI App:</span> <strong className="text-[#0F172A]">{upiApp}</strong></p>
+                <p><span className="text-[#64748B]">UPI ID:</span> <strong className="text-[#0F172A]">{upiId}</strong></p>
+              </>
+            ) : (
+              <>
+                <p><span className="text-[#64748B]">Holder:</span> <strong className="text-[#0F172A]">{holderName}</strong></p>
+                <p><span className="text-[#64748B]">Bank:</span> <strong className="text-[#0F172A]">{bankName}</strong></p>
+                <p><span className="text-[#64748B]">Account No:</span> <strong className="text-[#0F172A] font-mono">{accountNumber}</strong></p>
+                <p><span className="text-[#64748B]">IFSC:</span> <strong className="text-[#0F172A] font-mono">{ifscCode}</strong></p>
+              </>
+            )}
+            <p><span className="text-[#64748B]">Mobile:</span> <strong className="text-[#0F172A]">{registeredMobile}</strong></p>
+          </div>
+
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setStep(2)}
+              className="flex-1 h-10 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] font-medium text-sm cursor-pointer"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              disabled={submitting}
+              onClick={handleFinalSubmit}
+              className="flex-1 h-10 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white font-medium text-sm cursor-pointer disabled:opacity-50"
+            >
+              {submitting ? "Submitting..." : "Submit Account"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {step === 4 && (
+        <div className="wp-card p-6 text-center space-y-4">
+          <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-[#047857] flex items-center justify-center">
+            <CheckCircle2 className="w-6 h-6" />
+          </div>
+          <h2 className="text-base font-semibold text-[#0F172A]">Account Added Successfully!</h2>
+          <p className="text-xs text-[#64748B]">
+            Your account has been saved and is pending security deposit activation.
+          </p>
+          <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
+            {createdId && (
+              <Link
+                href={`/user/activate-account?account_id=${createdId}`}
+                className="h-10 px-5 rounded-xl wp-fintech-card text-white text-xs font-semibold inline-flex items-center justify-center"
+              >
+                Activate Now
+              </Link>
+            )}
+            <Link
+              href="/user/accounts"
+              className="h-10 px-5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-medium inline-flex items-center justify-center"
+            >
+              Go to My Accounts
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {upiModalOpen &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[9997] bg-slate-900/25 flex items-center justify-center p-4">
+            <div className="w-full max-w-sm rounded-2xl bg-white border border-[#ECEFF4] p-5 space-y-4 shadow-[0_12px_36px_rgba(9,45,112,0.14)]">
+              <div className="flex items-center justify-between pb-2.5 border-b border-[#ECEFF4]">
+                <h3 className="font-bold text-[#303B4D] text-sm">Select UPI App</h3>
+                <button
+                  type="button"
+                  onClick={() => setUpiModalOpen(false)}
+                  className="text-[#7B8492] hover:text-[#303B4D] cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2.5 max-h-[60vh] overflow-y-auto">
+                {UPI_APPS.map((app) => (
+                  <button
+                    key={app.name}
+                    type="button"
+                    onClick={() => {
+                      setUpiApp(app.name);
+                      setUpiModalOpen(false);
+                    }}
+                    className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition ${
+                      upiApp === app.name
+                        ? "bg-[#EAF3FF] border-[#0875D1] text-[#092D70]"
+                        : "bg-white border-[#ECEFF4] text-[#303B4D] hover:border-[#CBD5E1]"
+                    }`}
+                  >
+                    <img
+                      src={app.logo}
+                      alt={app.name}
+                      className="w-6 h-6 rounded-md object-contain shrink-0 bg-white"
+                    />
+                    <span className="truncate">{app.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>,
+          document.body
+        )}
+    </div>
+  );
+}

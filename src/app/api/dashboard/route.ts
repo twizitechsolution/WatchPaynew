@@ -1,0 +1,104 @@
+import { NextResponse } from "next/server";
+import { getCurrentUser } from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+
+export async function GET() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+
+  const recentTransactions = await prisma.transaction.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+  });
+
+  const linkedAccounts = await prisma.linkedAccount.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "desc" },
+  });
+  const primaryAccount =
+    linkedAccounts.find((a) => a.status === "ACTIVE") ||
+    linkedAccounts.find((a) => a.status !== "PENDING_ACTIVATION") ||
+    linkedAccounts[0] ||
+    null;
+
+  // Build 7-day analytics series from transactions or baseline
+  const allTx = await prisma.transaction.findMany({
+    where: { userId: user.id },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const dayMap = new Map<string, { day: string; credit: number; debit: number }>();
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date(Date.now() - i * 86400000);
+    const key = d.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+    dayMap.set(key, { day: key, credit: 0, debit: 0 });
+  }
+
+  for (const t of allTx) {
+    const key = t.createdAt.toLocaleDateString("en-GB", { day: "2-digit", month: "short" });
+    const entry = dayMap.get(key);
+    if (entry) {
+      if (t.direction === "IN") entry.credit += t.amount;
+      else entry.debit += t.amount;
+    }
+  }
+
+  return NextResponse.json({
+    success: true,
+    user: {
+      uid: user.uid,
+      name: user.name,
+      accountStatus: user.accountStatus,
+      availableBalance: user.availableBalance,
+      todayCommission: user.todayCommission,
+      todayVolume: user.todayVolume,
+      totalCommission: user.totalCommission,
+      totalWithdraw: user.totalWithdraw,
+      linkedAccountsCount: linkedAccounts.length,
+      primaryBank: primaryAccount
+        ? {
+            bankName: primaryAccount.bankName || "",
+            ifscCode: primaryAccount.ifscCode || "",
+            type: primaryAccount.type,
+          }
+        : null,
+    },
+    recentTransactions,
+    analytics: Array.from(dayMap.values()),
+  });
+}
+
+export async function POST(request: Request) {
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const action = body.action === "run" ? "ACTIVE" : body.action === "stop" ? "STOPPED" : null;
+  if (!action) {
+    return NextResponse.json({ success: false, message: "Invalid action" }, { status: 400 });
+  }
+
+  const updated = await prisma.user.update({
+    where: { id: user.id },
+    data: { accountStatus: action },
+  });
+
+  await prisma.auditLog.create({
+    data: {
+      userId: user.id,
+      action: `ACCOUNT_${action}`,
+      details: `Dashboard account status set to ${action}`,
+    },
+  });
+
+  return NextResponse.json({
+    success: true,
+    accountStatus: updated.accountStatus,
+    message: action === "ACTIVE" ? "Account is now running" : "Account has been stopped",
+  });
+}

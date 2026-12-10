@@ -1,0 +1,172 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id               Int             @id @default(autoincrement())
+  uid              String          @unique
+  name             String
+  mobile           String          @unique
+  passwordHash     String
+  role             String          @default("USER") // USER | ADMIN
+  avatarUrl        String?
+  isPremium        Boolean         @default(true)
+  accountStatus    String          @default("STOPPED") // ACTIVE | STOPPED
+  availableBalance Float           @default(0)
+  todayCommission  Float           @default(0)
+  todayVolume      Float           @default(0)
+  totalCommission  Float           @default(0)
+  totalWithdraw    Float           @default(0)
+  referredById     Int?
+  referredBy       User?           @relation("UserReferrals", fields: [referredById], references: [id])
+  referrals        User[]          @relation("UserReferrals")
+  isActivated      Boolean         @default(false)
+  activeBonusCode  String?
+  bonusDiscount    Float           @default(0)
+  pushEnabled      Boolean         @default(false)
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+
+  sessions         Session[]
+  linkedAccounts   LinkedAccount[]
+  transactions     Transaction[]
+  withdrawals      Withdrawal[]
+  notifications    Notification[]
+  supportTickets   SupportTicket[]
+  auditLogs        AuditLog[]
+  smsForwarder     SmsForwarderConfig?
+}
+
+model Session {
+  id        String   @id
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+}
+
+model LinkedAccount {
+  id                    Int           @id @default(autoincrement())
+  userId                Int
+  user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type                  String        // SAVING | CURRENT | CORPORATE | UPI
+  status                String        @default("PENDING_ACTIVATION") // PENDING_ACTIVATION | INACTIVE | ACTIVE
+  holderName            String?
+  bankName              String?
+  accountNumber         String?
+  ifscCode              String?
+  branchName            String?
+  registeredMobile      String
+  upiApp                String?
+  upiId                 String?
+  accountPinHash        String
+  securityDepositAmount Float         @default(2000)
+  createdAt             DateTime      @default(now())
+  updatedAt             DateTime      @updatedAt
+
+  transactions          Transaction[]
+  withdrawals           Withdrawal[]
+}
+
+model Transaction {
+  id              Int            @id @default(autoincrement())
+  userId          Int
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkedAccountId Int?
+  linkedAccount   LinkedAccount? @relation(fields: [linkedAccountId], references: [id], onDelete: SetNull)
+  type            String         // CREDIT | DEBIT | WITHDRAWAL | COMMISSION | DEPOSIT
+  title           String
+  amount          Float
+  direction       String         // IN | OUT
+  status          String         @default("COMPLETED") // COMPLETED | PENDING | FAILED
+  referenceId     String         @unique
+  createdAt       DateTime       @default(now())
+}
+
+model Withdrawal {
+  id              Int           @id @default(autoincrement())
+  userId          Int
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkedAccountId Int
+  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
+  amount          Float
+  methodLabel     String
+  status          String        @default("COMPLETED") // COMPLETED | PENDING | REJECTED
+  createdAt       DateTime      @default(now())
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title     String
+  message   String
+  category  String   @default("ACTIVITY") // ACTIVITY | COMMISSION | DEBIT | SYSTEM
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model SupportTicket {
+  id             Int              @id @default(autoincrement())
+  userId         Int
+  user           User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category       String
+  uidRef         String?
+  transactionRef String?
+  subject        String
+  description    String
+  attachmentUrl  String?
+  status         String           @default("OPEN") // OPEN | IN_PROGRESS | RESOLVED | CLOSED
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  messages       SupportMessage[]
+}
+
+model SupportMessage {
+  id         Int           @id @default(autoincrement())
+  ticketId   Int
+  ticket     SupportTicket @relation(fields: [ticketId], references: [id], onDelete: Cascade)
+  senderRole String        // USER | SUPPORT
+  message    String
+  createdAt  DateTime      @default(now())
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  userId    Int?
+  user      User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
+  action    String
+  details   String?
+  createdAt DateTime @default(now())
+}
+
+model LoginPopup {
+  id         Int      @id @default(autoincrement())
+  badge      String   @default("SECURITY NOTICE")
+  title      String
+  message    String
+  imageUrl   String?
+  buttonText String   @default("Confirm & Next")
+  isActive   Boolean  @default(true)
+  sortOrder  Int      @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model SmsForwarderConfig {
+  id                  Int      @id @default(autoincrement())
+  userId              Int      @unique
+  user                User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mobile              String   @default("")
+  forwardSms          Boolean  @default(false)
+  autoStartup         Boolean  @default(false)
+  batteryOptimization Boolean  @default(false)
+  hideRecent          Boolean  @default(false)
+  cactusKeepAlive     Boolean  @default(false)
+  updatedAt           DateTime @updatedAt
+}

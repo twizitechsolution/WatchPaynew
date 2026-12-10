@@ -1,0 +1,168 @@
+"use client";
+
+import React, { Suspense, useEffect, useState } from "react";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ShieldCheck, ArrowLeft, CreditCard } from "lucide-react";
+import { formatINR } from "@/lib/format";
+import { useToast } from "@/components/ToastProvider";
+
+interface AccountInfo {
+  id: number;
+  type: string;
+  status: string;
+  upiId: string | null;
+  bankName: string | null;
+  accountNumber: string | null;
+  securityDepositAmount: number;
+}
+
+function ActivateAccountContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { showToast } = useToast();
+  const accountId = searchParams.get("account_id");
+
+  const [account, setAccount] = useState<AccountInfo | null>(null);
+  const [discount, setDiscount] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    if (!accountId) {
+      setLoading(false);
+      return;
+    }
+    fetch(`/api/accounts/${accountId}`, { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success) {
+          setAccount(d.account);
+          setDiscount(d.bonusDiscount || 0);
+        }
+      })
+      .finally(() => setLoading(false));
+  }, [accountId]);
+
+  async function handlePayDeposit() {
+    if (!account) return;
+    setSubmitting(true);
+    try {
+      const res = await fetch(`/api/accounts/${account.id}/activate`, {
+        method: "POST",
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.message || "Activation failed", "error");
+        return;
+      }
+      showToast(data.message, "success");
+      router.push("/user/accounts");
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  if (loading) {
+    return <div className="h-56 rounded-2xl bg-slate-200 animate-pulse" />;
+  }
+
+  if (!account) {
+    return (
+      <div className="wp-card p-8 text-center">
+        <p className="text-[#0F172A] text-sm font-semibold">Account not found.</p>
+        <Link href="/user/accounts" className="inline-block mt-4 text-[#1D4ED8] font-semibold text-xs hover:underline">
+          &larr; Back to My Accounts
+        </Link>
+      </div>
+    );
+  }
+
+  const payable = Math.max(0, account.securityDepositAmount - discount);
+
+  return (
+    <div className="space-y-4 wp-animate-in">
+      <div className="-mx-4 -mt-4 wp-fintech-card px-5 pt-5 pb-6 rounded-b-[24px] text-white flex items-center gap-3">
+        <Link
+          href="/user/accounts"
+          className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-white hover:bg-white/25 transition shrink-0"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </Link>
+        <div>
+          <h1 className="text-lg font-bold tracking-tight">Activate Account</h1>
+          <p className="text-xs text-white/80 mt-0.5">
+            Complete security deposit for {account.type} account
+          </p>
+        </div>
+      </div>
+
+      <div className="wp-card p-5 space-y-4">
+        <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
+          <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-semibold text-[#0F172A]">Payment Summary</h2>
+            <p className="text-xs text-[#64748B]">Official Payment Gateway</p>
+          </div>
+        </div>
+
+        <div className="space-y-3 text-sm">
+          <div className="flex justify-between">
+            <span className="text-[#64748B]">Account Type</span>
+            <span className="font-medium text-[#0F172A]">{account.type}</span>
+          </div>
+          {account.upiId && (
+            <div className="flex justify-between">
+              <span className="text-[#64748B]">UPI ID</span>
+              <span className="font-medium text-[#0F172A]">{account.upiId}</span>
+            </div>
+          )}
+          {account.bankName && (
+            <div className="flex justify-between">
+              <span className="text-[#64748B]">Bank Name</span>
+              <span className="font-medium text-[#0F172A]">{account.bankName}</span>
+            </div>
+          )}
+          <div className="flex justify-between">
+            <span className="text-[#64748B]">Payment Method</span>
+            <span className="font-medium text-[#1D4ED8]">Official Payment Gateway</span>
+          </div>
+          {discount > 0 && (
+            <div className="flex justify-between text-[#047857] font-medium">
+              <span>Bonus Code Discount</span>
+              <span>-{formatINR(discount)}</span>
+            </div>
+          )}
+          <div className="flex justify-between pt-3 border-t border-[#E2E8F0] text-base font-semibold">
+            <span className="text-[#0F172A]">Security Deposit</span>
+            <span className="text-[#0F172A] tabular-nums">{formatINR(payable)}</span>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={submitting || account.status !== "PENDING_ACTIVATION"}
+          onClick={handlePayDeposit}
+          className="w-full h-11 rounded-xl font-semibold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-sm"
+        >
+          <CreditCard className="w-4 h-4" />
+          {submitting
+            ? "Processing Payment..."
+            : account.status !== "PENDING_ACTIVATION"
+            ? "Already Activated"
+            : "PAY SECURITY DEPOSIT"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+export default function ActivateAccountPage() {
+  return (
+    <Suspense fallback={<div className="h-56 rounded-xl bg-slate-200 animate-pulse max-w-lg" />}>
+      <ActivateAccountContent />
+    </Suspense>
+  );
+}
