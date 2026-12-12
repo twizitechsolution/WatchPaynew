@@ -66,6 +66,17 @@ export async function GET() {
           }
         : null,
     },
+    linkedAccounts: linkedAccounts.map((a) => ({
+      id: a.id,
+      type: a.type,
+      status: a.status,
+      holderName: a.holderName,
+      bankName: a.bankName,
+      accountNumber: a.accountNumber,
+      ifscCode: a.ifscCode,
+      upiApp: a.upiApp,
+      upiId: a.upiId,
+    })),
     recentTransactions,
     analytics: Array.from(dayMap.values()),
   });

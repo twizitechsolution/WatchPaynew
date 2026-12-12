@@ -41,7 +41,7 @@ test.describe("WatchPay E2E Verification", () => {
     await expect(page.locator("#wpHomePosterOverlay")).toBeHidden();
 
     // 3. Dashboard checks & Run/Stop toggle
-    await expect(page.getByText("Welcome, Abhinav Meena")).toBeVisible();
+    await expect(page.getByText("My Linked Bank Cards")).toBeVisible();
     await expect(page.getByText(/₹[\d,]+\.\d{2}/).first()).toBeVisible();
     const runBtn = page.getByRole("button", { name: "Run Account" });
     const stopBtn = page.getByRole("button", { name: "Stop Account" });
