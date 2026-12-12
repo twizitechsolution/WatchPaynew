@@ -80,6 +80,18 @@ async function main() {
     },
   });
 
+  // Seed default Withdrawal Account for payouts
+  await prisma.withdrawalAccount.create({
+    data: {
+      userId: mainUser.id,
+      type: "BANK",
+      holderName: "Abhinav Meena",
+      bankName: "Sbi Bank",
+      accountNumber: "389100459164",
+      ifscCode: "SBIN0001523",
+    },
+  });
+
   // Withdrawal History (7 completed records)
   const withdrawalsData = [
     { amount: 18000, methodLabel: "Bank · ••••9164", daysAgo: 9, accId: currentAcc.id },

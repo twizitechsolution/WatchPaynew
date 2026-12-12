@@ -11,15 +11,17 @@ export async function GET() {
   }
 
   const [accounts, withdrawals] = await Promise.all([
-    prisma.linkedAccount.findMany({
+    prisma.withdrawalAccount.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,
         type: true,
-        status: true,
+        holderName: true,
         bankName: true,
         accountNumber: true,
+        ifscCode: true,
+        upiApp: true,
         upiId: true,
       },
     }),
@@ -66,25 +68,18 @@ export async function POST(request: Request) {
       );
     }
 
-    const account = await prisma.linkedAccount.findFirst({
+    const account = await prisma.withdrawalAccount.findFirst({
       where: { id: linkedAccountId, userId: user.id },
     });
 
     if (!account) {
-      return NextResponse.json({ success: false, message: "Selected account not found" }, { status: 404 });
-    }
-
-    if (account.status === "PENDING_ACTIVATION") {
-      return NextResponse.json(
-        { success: false, message: "Cannot withdraw to a pending approval account" },
-        { status: 400 }
-      );
+      return NextResponse.json({ success: false, message: "Selected withdrawal account not found" }, { status: 404 });
     }
 
     const methodLabel =
       account.type === "UPI"
         ? `UPI · ${account.upiId || "UPI"}`
-        : `Bank · ${maskAccountNumber(account.accountNumber)}`;
+        : `${account.bankName || "Bank"} · ${maskAccountNumber(account.accountNumber)}`;
 
     const result = await prisma.$transaction(async (tx) => {
       const updatedUser = await tx.user.update({
@@ -98,7 +93,7 @@ export async function POST(request: Request) {
       const withdrawal = await tx.withdrawal.create({
         data: {
           userId: user.id,
-          linkedAccountId: account.id,
+          withdrawalAccountId: account.id,
           amount,
           methodLabel,
           status: "COMPLETED",
@@ -108,7 +103,6 @@ export async function POST(request: Request) {
       await tx.transaction.create({
         data: {
           userId: user.id,
-          linkedAccountId: account.id,
           type: "WITHDRAWAL",
           title: `Withdrawal - ${methodLabel}`,
           amount,

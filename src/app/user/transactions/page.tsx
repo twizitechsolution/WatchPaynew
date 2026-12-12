@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { ArrowDownLeft, ArrowUpRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { CustomSelect } from "@/components/CustomSelect";
 
@@ -73,7 +73,7 @@ export default function TransactionsPage() {
             <p className="text-[10px] font-semibold uppercase tracking-wider text-[#7B8492]">
               Filtered Debits
             </p>
-            <p className="text-sm font-bold text-[#071940] tabular-nums mt-0.5">
+            <p className="text-sm font-bold text-[#DC2626] tabular-nums mt-0.5">
               -{formatINR(totalOut)}
             </p>
           </div>
@@ -123,17 +123,11 @@ export default function TransactionsPage() {
                   className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5F6FA]/60 transition"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span
-                      className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                        isIn ? "bg-[#EAF9F0] text-[#16A34A]" : "bg-[#EAF3FF] text-[#0875D1]"
-                      }`}
-                    >
-                      {isIn ? (
-                        <ArrowDownLeft className="w-4 h-4" />
-                      ) : (
-                        <ArrowUpRight className="w-4 h-4" />
-                      )}
-                    </span>
+                    <img
+                      src={isIn ? "/assets/img/icons/tx-credit.svg" : "/assets/img/icons/tx-debit.svg"}
+                      alt={isIn ? "Credit" : "Debit"}
+                      className="w-10 h-10 rounded-xl shrink-0"
+                    />
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#303B4D] truncate">{tx.title}</p>
                       <div className="flex items-center gap-1.5 mt-1 flex-wrap">
@@ -149,7 +143,7 @@ export default function TransactionsPage() {
                   <div className="text-right shrink-0">
                     <p
                       className={`text-xs font-bold tabular-nums ${
-                        isIn ? "text-[#16A34A]" : "text-[#071940]"
+                        isIn ? "text-[#16A34A]" : "text-[#DC2626]"
                       }`}
                     >
                       {isIn ? "+" : "-"}
@@ -157,12 +151,12 @@ export default function TransactionsPage() {
                     </p>
                     <span
                       className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                        isIn ? "bg-[#EAF9F0] text-[#16A34A]" : "bg-[#F5F6FA] text-[#7B8492]"
+                        isIn ? "bg-[#EAF9F0] text-[#16A34A]" : "bg-[#FEF2F2] text-[#DC2626]"
                       }`}
                     >
                       <span
                         className={`w-1.5 h-1.5 rounded-full ${
-                          isIn ? "bg-[#16A34A]" : "bg-[#0875D1]"
+                          isIn ? "bg-[#16A34A]" : "bg-[#DC2626]"
                         }`}
                       />
                       {isIn ? "Credit" : "Debit"}

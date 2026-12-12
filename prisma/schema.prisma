@@ -38,8 +38,9 @@ model User {
   withdrawals      Withdrawal[]
   notifications    Notification[]
   supportTickets   SupportTicket[]
-  auditLogs        AuditLog[]
-  smsForwarder     SmsForwarderConfig?
+  auditLogs          AuditLog[]
+  smsForwarder       SmsForwarderConfig?
+  withdrawalAccounts WithdrawalAccount[]
 }
 
 model Session {
@@ -89,15 +90,33 @@ model Transaction {
 }
 
 model Withdrawal {
-  id              Int           @id @default(autoincrement())
-  userId          Int
-  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  linkedAccountId Int
-  linkedAccount   LinkedAccount @relation(fields: [linkedAccountId], references: [id], onDelete: Cascade)
-  amount          Float
-  methodLabel     String
-  status          String        @default("COMPLETED") // COMPLETED | PENDING | REJECTED
-  createdAt       DateTime      @default(now())
+  id                  Int                @id @default(autoincrement())
+  userId              Int
+  user                User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkedAccountId     Int?
+  linkedAccount       LinkedAccount?     @relation(fields: [linkedAccountId], references: [id], onDelete: SetNull)
+  withdrawalAccountId Int?
+  withdrawalAccount   WithdrawalAccount? @relation(fields: [withdrawalAccountId], references: [id], onDelete: SetNull)
+  amount              Float
+  methodLabel         String
+  status              String             @default("COMPLETED") // COMPLETED | PENDING | REJECTED
+  createdAt           DateTime           @default(now())
+}
+
+model WithdrawalAccount {
+  id            Int          @id @default(autoincrement())
+  userId        Int
+  user          User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type          String       // BANK | UPI
+  holderName    String?
+  bankName      String?
+  accountNumber String?
+  ifscCode      String?
+  upiApp        String?
+  upiId         String?
+  createdAt     DateTime     @default(now())
+
+  withdrawals   Withdrawal[]
 }
 
 model Notification {
