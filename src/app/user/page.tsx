@@ -5,12 +5,8 @@ import Link from "next/link";
 import {
   Eye,
   EyeOff,
-  Play,
-  Square,
   ArrowUpRight,
   ArrowDownLeft,
-  ArrowDownToLine,
-  Plus,
   ChevronLeft,
   ChevronRight,
   Gift,
@@ -213,8 +209,18 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Prominent Fintech Balance Card */}
-      <div className="wp-fintech-card rounded-[22px] p-5 text-white min-h-[184px] flex flex-col justify-between">
+      {/* Prominent Metallic Fintech Balance Card (Synced with Active ATM Card) */}
+      <div className="relative overflow-hidden wp-fintech-card rounded-[22px] p-5 text-white min-h-[188px] flex flex-col justify-between shadow-[0_10px_28px_rgba(7,25,64,0.22)] border border-white/15">
+        <img
+          src="/assets/img/cards/atm-navy.jpg"
+          alt=""
+          aria-hidden="true"
+          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-br from-[#071940]/45 via-transparent to-[#040D24]/60 pointer-events-none"
+        />
         <div className="relative z-10 flex items-start justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">
@@ -275,7 +281,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* 4 Tactile Quick Action Tiles (Pastel Icon Containers matching Reference) */}
+      {/* 4 Tactile Quick Action Tiles (Generated Realistic Banking Icons) */}
       <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] p-3.5 grid grid-cols-4 gap-2">
         <button
           type="button"
@@ -283,9 +289,11 @@ export default function DashboardPage() {
           onClick={() => handleAccountAction("run")}
           className="flex flex-col items-center gap-1.5 disabled:opacity-45 active:scale-95 transition cursor-pointer"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#EAF3FF] text-[#0875D1] flex items-center justify-center">
-            <Play className="w-5 h-5 fill-current" />
-          </span>
+          <img
+            src="/assets/img/icons/action-run.jpg"
+            alt="Run Account"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D]">Run Account</span>
         </button>
 
@@ -295,9 +303,11 @@ export default function DashboardPage() {
           onClick={() => handleAccountAction("stop")}
           className="flex flex-col items-center gap-1.5 disabled:opacity-45 active:scale-95 transition cursor-pointer"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#FEF2F2] text-[#DC2626] flex items-center justify-center">
-            <Square className="w-4 h-4 fill-current" />
-          </span>
+          <img
+            src="/assets/img/icons/action-stop.jpg"
+            alt="Stop Account"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D]">Stop Account</span>
         </button>
 
@@ -305,9 +315,11 @@ export default function DashboardPage() {
           href="/user/withdraw"
           className="flex flex-col items-center gap-1.5 active:scale-95 transition"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#FFF2E7] text-[#F97316] flex items-center justify-center">
-            <ArrowDownToLine className="w-5 h-5" />
-          </span>
+          <img
+            src="/assets/img/icons/action-withdraw.jpg"
+            alt="Withdraw"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D]">Withdraw</span>
         </Link>
 
@@ -315,9 +327,11 @@ export default function DashboardPage() {
           href="/user/add-account"
           className="flex flex-col items-center gap-1.5 active:scale-95 transition"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#EAF9F0] text-[#16A34A] flex items-center justify-center">
-            <Plus className="w-5 h-5" />
-          </span>
+          <img
+            src="/assets/img/icons/action-add.jpg"
+            alt="Add Acc"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D]">Add Acc</span>
         </Link>
       </div>

@@ -7,10 +7,10 @@
   --surface-muted: #F5F6FA;
   --border: #ECEFF4;
   --border-strong: #DCE2EC;
-  --navy: #092D70;
-  --navy-mid: #0875D1;
-  --blue: #0875D1;
-  --blue-bright: #12B9D5;
+  --navy: #071940;
+  --navy-mid: #092D70;
+  --blue: #092D70;
+  --blue-bright: #0875D1;
   --blue-soft: #EAF3FF;
   --text: #303B4D;
   --text-secondary: #7B8492;
@@ -63,9 +63,9 @@ body {
   }
 }
 
-/* Premium Fintech Blue Gradient (Reference Palette: #092D70 -> #0875D1 -> #12B9D5) */
+/* Premium Fintech Blue Gradient (Synced with Active ATM Card: #071940 -> #092D70 -> #0875D1) */
 .wp-fintech-card {
-  background: linear-gradient(135deg, #092D70 0%, #0875D1 56%, #12B9D5 100%);
+  background: linear-gradient(135deg, #071940 0%, #092D70 50%, #0875D1 100%);
 }
 
 /* Fintech Card Surface */

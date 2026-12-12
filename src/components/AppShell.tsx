@@ -61,10 +61,10 @@ export function AppShell({
       {showTopHeader && (
         <header className="sticky top-0 z-40 h-14 bg-white px-4 flex items-center justify-between border-b border-[#ECEFF4]">
           <Link href="/user" className="flex items-center gap-1 no-underline">
-            <span className="text-[18px] font-extrabold tracking-tight text-[#092D70]">
+            <span className="text-[18px] font-extrabold tracking-tight text-[#071940]">
               WATCH
             </span>
-            <span className="text-[18px] font-extrabold tracking-tight text-[#12B9D5]">
+            <span className="text-[18px] font-extrabold tracking-tight text-[#0875D1]">
               PAY
             </span>
           </Link>
@@ -154,7 +154,7 @@ export function AppShell({
           <Link
             href="/user/profile"
             className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
-              pathname.startsWith("/user/profile") ? "text-[#12B9D5]" : "text-[#7B8492]"
+              pathname.startsWith("/user/profile") ? "text-[#0875D1]" : "text-[#7B8492]"
             }`}
           >
             <UserIcon className="w-5 h-5" />

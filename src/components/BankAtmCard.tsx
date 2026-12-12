@@ -212,7 +212,7 @@ export function BankAtmCard({
 
         <div className="shrink-0 pl-1">
           <span className="inline-block px-2 py-0.5 rounded bg-white/15 border border-white/20 text-[9px] font-extrabold italic tracking-wider uppercase">
-            {isUpi ? "UPI" : "RuPay"}
+            {isUpi ? "UPI" : "Bank"}
           </span>
         </div>
       </div>

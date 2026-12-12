@@ -18,8 +18,6 @@ import {
   X,
   CheckCircle2,
   Landmark,
-  FileText,
-  Receipt,
   User as UserIcon,
   MessageSquareText,
 } from "lucide-react";
@@ -214,15 +212,17 @@ export default function ProfilePage() {
         </div>
       </div>
 
-      {/* 4-Column Feature Shortcuts Card */}
+      {/* 4-Column Feature Shortcuts Card (Generated Realistic Banking Icons) */}
       <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] p-4 grid grid-cols-4 gap-2 text-center">
         <Link
           href="/user/transactions"
           className="flex flex-col items-center gap-2 active:scale-95 transition"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#EAF3FF] text-[#0875D1] flex items-center justify-center">
-            <FileText className="w-5 h-5" />
-          </span>
+          <img
+            src="/assets/img/icons/shortcut-deposit.jpg"
+            alt="Deposit Record"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D] leading-tight">
             Deposit<br />Record
           </span>
@@ -232,9 +232,11 @@ export default function ProfilePage() {
           href="/user/withdraw"
           className="flex flex-col items-center gap-2 active:scale-95 transition"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#F4ECFF] text-[#8B5CF6] flex items-center justify-center">
-            <Receipt className="w-5 h-5" />
-          </span>
+          <img
+            src="/assets/img/icons/shortcut-withdraw.jpg"
+            alt="Withdraw Record"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D] leading-tight">
             Withdraw<br />Record
           </span>
@@ -244,9 +246,11 @@ export default function ProfilePage() {
           href="/user/referral"
           className="flex flex-col items-center gap-2 active:scale-95 transition"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#FFF2E7] text-[#F97316] flex items-center justify-center">
-            <Users className="w-5 h-5" />
-          </span>
+          <img
+            src="/assets/img/icons/shortcut-team.jpg"
+            alt="My Team"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D] leading-tight">
             My<br />Team
           </span>
@@ -257,9 +261,11 @@ export default function ProfilePage() {
           onClick={() => setActiveModal("videos")}
           className="flex flex-col items-center gap-2 active:scale-95 transition cursor-pointer"
         >
-          <span className="w-12 h-12 rounded-2xl bg-[#FFF9DF] text-[#EAB308] flex items-center justify-center">
-            <Crown className="w-5 h-5" />
-          </span>
+          <img
+            src="/assets/img/icons/shortcut-vip.jpg"
+            alt="Activation Guide"
+            className="w-12 h-12 rounded-2xl object-cover border border-[#ECEFF4] shadow-2xs"
+          />
           <span className="text-[11px] font-semibold text-[#303B4D] leading-tight">
             Activation<br />Guide
           </span>
