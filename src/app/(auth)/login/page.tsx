@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Phone, Lock, Eye, EyeOff, MessageSquare, X } from "lucide-react";
 import { CustomSelect } from "@/components/CustomSelect";
 import {
-  AuthHeader,
   AuthHeroBanner,
   AuthSegmentedTabs,
   AuthBankingFooter,
@@ -95,14 +94,13 @@ export default function LoginPage() {
   return (
     <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col justify-between pb-6">
       <div>
-        <AuthHeader badgeLabel="256-Bit SSL" />
-
         <AuthHeroBanner
           iconSrc="/assets/img/icons/shortcut-vip.jpg"
           iconAlt="WatchPay Secure Vault"
           eyebrow="Merchant Banking Portal"
           title="Welcome Back"
           subtitle="Sign in to manage linked cards & settlements"
+          badgeLabel="256-Bit SSL"
         />
 
         {/* Overlapping White Form Card */}

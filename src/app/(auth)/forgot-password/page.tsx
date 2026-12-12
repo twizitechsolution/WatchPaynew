@@ -6,7 +6,6 @@ import { useRouter } from "next/navigation";
 import { Phone, Lock, ShieldCheck, ArrowLeft } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import {
-  AuthHeader,
   AuthHeroBanner,
   AuthBankingFooter,
 } from "@/components/AuthBankingChrome";
@@ -61,14 +60,13 @@ export default function ForgotPasswordPage() {
 
   return (
     <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col pb-6">
-      <AuthHeader badgeLabel="Account Recovery" />
-
       <AuthHeroBanner
         iconSrc="/assets/img/icons/shortcut-vip.jpg"
         iconAlt="Reset Password"
         eyebrow="Security Verification"
         title="Reset Password"
         subtitle="Verify your registered mobile number via OTP"
+        badgeLabel="Account Recovery"
       />
 
       <div className="px-4 -mt-7 relative z-10">

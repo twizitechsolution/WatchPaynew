@@ -2,7 +2,14 @@
 
 import React from "react";
 import Link from "next/link";
-import { ShieldCheck, CheckCircle2, Lock } from "lucide-react";
+import {
+  ShieldCheck,
+  CheckCircle2,
+  Lock,
+  TrendingUp,
+  Activity,
+  Zap,
+} from "lucide-react";
 
 const BANKING_PARTNERS = [
   { name: "SBI", logo: "/assets/img/banks/sbi.png" },
@@ -15,78 +22,95 @@ const BANKING_PARTNERS = [
   { name: "BHIM", logo: "/assets/img/upi/bhim.png" },
 ];
 
-export function AuthHeader({ badgeLabel = "256-Bit SSL" }: { badgeLabel?: string }) {
-  return (
-    <header className="h-14 bg-white border-b border-[#ECEFF4] px-4 flex items-center justify-between shrink-0">
-      <div className="flex items-center gap-2">
-        <div className="flex items-center gap-1">
-          <span className="text-[18px] font-black tracking-tight text-[#071940]">WATCH</span>
-          <span className="text-[18px] font-black tracking-tight text-[#0875D1]">PAY</span>
-        </div>
-        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#EAF9F0] text-[#15803D] text-[10px] font-bold">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#16A34A]" />
-          LIVE
-        </span>
-      </div>
-      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#0875D1] text-[11px] font-semibold">
-        <ShieldCheck className="w-3.5 h-3.5" />
-        {badgeLabel}
-      </span>
-    </header>
-  );
-}
-
 export function AuthHeroBanner({
   iconSrc,
   iconAlt,
   eyebrow,
   title,
   subtitle,
+  badgeLabel = "256-Bit SSL",
 }: {
   iconSrc: string;
   iconAlt: string;
   eyebrow: string;
   title: string;
   subtitle: string;
+  badgeLabel?: string;
 }) {
   return (
     <div
-      className="px-4 pt-5 pb-12 text-white relative overflow-hidden rounded-b-[26px]"
+      className="px-4 pt-5 pb-12 text-white relative overflow-hidden rounded-b-[30px]"
       style={{
         backgroundImage:
-          "linear-gradient(135deg, rgba(7,25,64,0.88), rgba(8,117,209,0.78)), url('/assets/img/cards/atm-navy.jpg')",
+          "linear-gradient(145deg, rgba(7,25,64,0.92), rgba(8,117,209,0.82)), url('/assets/img/cards/atm-navy.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
     >
+      {/* Top Integrated Brand & Status Strip (replaces white header) */}
+      <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-0.5 tracking-tight">
+            <span className="text-[16px] font-black text-white">WATCH</span>
+            <span className="text-[16px] font-black text-[#38BDF8]">PAY</span>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[10px] font-bold">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+            LIVE
+          </span>
+        </div>
+        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-blue-100 text-[10px] font-semibold">
+          <ShieldCheck className="w-3 h-3 text-[#38BDF8]" />
+          {badgeLabel}
+        </span>
+      </div>
+
+      {/* Main Hero Title */}
       <div className="flex items-center gap-3.5">
         <img
           src={iconSrc}
           alt={iconAlt}
-          className="w-12 h-12 rounded-2xl object-cover shadow-md border border-white/25 shrink-0"
+          className="w-12 h-12 rounded-2xl object-cover shadow-lg border border-white/25 shrink-0"
         />
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-blue-200">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#7DD3FC]">
             {eyebrow}
           </p>
-          <h1 className="text-[20px] font-bold tracking-tight leading-tight mt-0.5">{title}</h1>
+          <h1 className="text-[21px] font-bold tracking-tight leading-tight mt-0.5">{title}</h1>
           <p className="text-[12px] text-blue-100/85 mt-0.5">{subtitle}</p>
         </div>
       </div>
 
-      {/* Banking & Trading Metrics Strip */}
-      <div className="mt-4 rounded-xl bg-white/10 border border-white/15 backdrop-blur-[2px] px-3 py-2 grid grid-cols-3 divide-x divide-white/15 text-center">
-        <div>
-          <p className="text-[13px] font-bold text-white leading-tight">12%</p>
-          <p className="text-[10px] text-blue-100/80 mt-0.5">Commission</p>
+      {/* Designed Banking & Trading Feature Cards */}
+      <div className="mt-5 grid grid-cols-3 gap-2">
+        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm p-2.5 flex flex-col items-center text-center shadow-inner">
+          <div className="w-7 h-7 rounded-lg bg-amber-400/20 border border-amber-300/30 flex items-center justify-center mb-1.5">
+            <TrendingUp className="w-3.5 h-3.5 text-amber-300" />
+          </div>
+          <p className="text-[14px] font-extrabold text-white leading-none">12%</p>
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
+            Commission
+          </p>
         </div>
-        <div>
-          <p className="text-[13px] font-bold text-emerald-300 leading-tight">24/7</p>
-          <p className="text-[10px] text-blue-100/80 mt-0.5">Live Payouts</p>
+
+        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm p-2.5 flex flex-col items-center text-center shadow-inner">
+          <div className="w-7 h-7 rounded-lg bg-emerald-400/20 border border-emerald-300/30 flex items-center justify-center mb-1.5">
+            <Activity className="w-3.5 h-3.5 text-emerald-300" />
+          </div>
+          <p className="text-[14px] font-extrabold text-emerald-300 leading-none">24/7</p>
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
+            Live Payouts
+          </p>
         </div>
-        <div>
-          <p className="text-[13px] font-bold text-white leading-tight">Instant</p>
-          <p className="text-[10px] text-blue-100/80 mt-0.5">UPI &amp; IMPS</p>
+
+        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm p-2.5 flex flex-col items-center text-center shadow-inner">
+          <div className="w-7 h-7 rounded-lg bg-sky-400/20 border border-sky-300/30 flex items-center justify-center mb-1.5">
+            <Zap className="w-3.5 h-3.5 text-sky-300" />
+          </div>
+          <p className="text-[14px] font-extrabold text-white leading-none">Instant</p>
+          <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
+            UPI &amp; IMPS
+          </p>
         </div>
       </div>
     </div>
@@ -124,12 +148,17 @@ export function AuthBankingFooter() {
   return (
     <div className="space-y-3.5 mt-4">
       {/* Supported Banking & UPI Partners */}
-      <div className="bg-white rounded-[18px] border border-[#ECEFF4] shadow-[0_4px_14px_rgba(7,25,64,0.04)] p-4">
+      <div className="bg-white rounded-[18px] border border-[#ECEFF4] shadow-[0_4px_16px_rgba(7,25,64,0.04)] p-4">
         <div className="flex items-center justify-between mb-3">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[#303B4D]">
-            Supported Banking &amp; UPI
-          </p>
-          <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EAF3FF] text-[#0875D1]">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#071940]">
+              Supported Banking &amp; UPI
+            </p>
+            <p className="text-[10px] text-[#7B8492] mt-0.5">
+              Verified settlement &amp; payout channels
+            </p>
+          </div>
+          <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#0875D1]">
             NPCI &amp; IMPS
           </span>
         </div>
@@ -153,9 +182,9 @@ export function AuthBankingFooter() {
       </div>
 
       {/* Bank-Grade Security & Settlement Architecture */}
-      <div className="bg-white rounded-[18px] border border-[#ECEFF4] shadow-[0_4px_14px_rgba(7,25,64,0.04)] p-3.5">
+      <div className="bg-white rounded-[18px] border border-[#ECEFF4] shadow-[0_4px_16px_rgba(7,25,64,0.04)] p-3.5">
         <div className="grid grid-cols-3 gap-2.5">
-          <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-t-2 border-t-[#0875D1] p-2.5 flex flex-col items-center text-center">
             <div className="w-8 h-8 rounded-lg bg-[#EAF3FF] flex items-center justify-center mb-1.5">
               <ShieldCheck className="w-4 h-4 text-[#0875D1]" />
             </div>
@@ -163,7 +192,7 @@ export function AuthBankingFooter() {
             <p className="text-[10px] text-[#64748B] mt-0.5 leading-tight">Bank-grade SSL</p>
           </div>
 
-          <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-t-2 border-t-[#16A34A] p-2.5 flex flex-col items-center text-center">
             <div className="w-8 h-8 rounded-lg bg-[#EAF9F0] flex items-center justify-center mb-1.5">
               <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
             </div>
@@ -171,7 +200,7 @@ export function AuthBankingFooter() {
             <p className="text-[10px] text-[#64748B] mt-0.5 leading-tight">Instant bank sync</p>
           </div>
 
-          <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
+          <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-t-2 border-t-[#7C3AED] p-2.5 flex flex-col items-center text-center">
             <div className="w-8 h-8 rounded-lg bg-[#F4ECFF] flex items-center justify-center mb-1.5">
               <Lock className="w-4 h-4 text-[#7C3AED]" />
             </div>

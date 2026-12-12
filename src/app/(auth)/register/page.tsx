@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { User, Phone, Lock, Eye, EyeOff, Gift, ShieldCheck } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import {
-  AuthHeader,
   AuthHeroBanner,
   AuthSegmentedTabs,
   AuthBankingFooter,
@@ -67,14 +66,13 @@ function RegisterFormContent() {
 
   return (
     <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col pb-6">
-      <AuthHeader badgeLabel="256-Bit SSL" />
-
       <AuthHeroBanner
         iconSrc="/assets/img/icons/action-add.jpg"
         iconAlt="Create Account"
         eyebrow="Partner Onboarding"
         title="Create Your Account"
         subtitle="Start receiving verified bank & UPI settlements"
+        badgeLabel="256-Bit SSL"
       />
 
       <div className="px-4 -mt-7 relative z-10">
