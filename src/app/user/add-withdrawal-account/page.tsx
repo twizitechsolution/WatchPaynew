@@ -3,21 +3,10 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Landmark, Smartphone, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Landmark, Smartphone, CheckCircle2, ChevronDown } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
-
-const UPI_APPS: { name: string; logo: string }[] = [
-  { name: "Google Pay", logo: "/assets/img/upi/gpay.svg" },
-  { name: "PhonePe", logo: "/assets/img/upi/phonepe.svg" },
-  { name: "Paytm", logo: "/assets/img/banks/paytm-mark.jpg" },
-  { name: "Navi", logo: "/assets/img/upi/navi.svg" },
-  { name: "BHIM", logo: "/assets/img/upi/bhim.svg" },
-  { name: "Amazon Pay", logo: "/assets/img/upi/amazonpay.svg" },
-  { name: "CRED", logo: "/assets/img/upi/cred.svg" },
-  { name: "Super.money", logo: "/assets/img/upi/supermoney.svg" },
-  { name: "WhatsApp Pay", logo: "/assets/img/upi/whatsapp.svg" },
-  { name: "Other", logo: "/assets/img/upi/upi-default.svg" },
-];
+import { OFFICIAL_UPI_APPS, getOfficialBankLogo } from "@/lib/indianBanks";
+import { BankSelectorModal } from "@/components/BankSelectorModal";
 
 export default function AddWithdrawalAccountPage() {
   const router = useRouter();
@@ -25,10 +14,12 @@ export default function AddWithdrawalAccountPage() {
 
   const [mode, setMode] = useState<"BANK" | "UPI">("BANK");
   const [bankName, setBankName] = useState("");
+  const [bankLogo, setBankLogo] = useState("");
+  const [bankModalOpen, setBankModalOpen] = useState(false);
   const [ifscCode, setIfscCode] = useState("");
   const [accountNumber, setAccountNumber] = useState("");
   const [holderName, setHolderName] = useState("");
-  const [upiApp, setUpiApp] = useState("PhonePe");
+  const [upiApp, setUpiApp] = useState("");
   const [upiId, setUpiId] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -36,6 +27,14 @@ export default function AddWithdrawalAccountPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
+    if (mode === "UPI" && !upiApp) {
+      setError("Please select a UPI App.");
+      return;
+    }
+    if (mode === "BANK" && !bankName.trim()) {
+      setError("Please select your bank.");
+      return;
+    }
     setSubmitting(true);
     try {
       const payload =
@@ -139,6 +138,31 @@ export default function AddWithdrawalAccountPage() {
           <>
             <div>
               <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                Select Bank *
+              </label>
+              <button
+                type="button"
+                onClick={() => setBankModalOpen(true)}
+                className={`${inputCls} text-left flex items-center justify-between gap-2 cursor-pointer`}
+              >
+                {bankName ? (
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <img
+                      src={bankLogo || getOfficialBankLogo(bankName, ifscCode)}
+                      alt={bankName}
+                      className="w-6 h-6 rounded-md object-contain bg-white border border-[#ECEFF4] p-0.5 shrink-0"
+                    />
+                    <span className="font-semibold text-[#303B4D] truncate">{bankName}</span>
+                  </span>
+                ) : (
+                  <span className="text-[#7B8492]">Choose your bank</span>
+                )}
+                <ChevronDown className="w-4 h-4 text-[#7B8492] shrink-0" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
                 Account Holder Name *
               </label>
               <input
@@ -147,20 +171,6 @@ export default function AddWithdrawalAccountPage() {
                 value={holderName}
                 onChange={(e) => setHolderName(e.target.value)}
                 placeholder="Enter account holder name"
-                className={inputCls}
-              />
-            </div>
-
-            <div>
-              <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
-                Bank Name *
-              </label>
-              <input
-                type="text"
-                required
-                value={bankName}
-                onChange={(e) => setBankName(e.target.value)}
-                placeholder="e.g. State Bank of India, HDFC Bank"
                 className={inputCls}
               />
             </div>
@@ -202,23 +212,23 @@ export default function AddWithdrawalAccountPage() {
                 Select UPI App *
               </label>
               <div className="grid grid-cols-2 gap-2">
-                {UPI_APPS.map((app) => {
+                {OFFICIAL_UPI_APPS.map((app) => {
                   const active = upiApp === app.name;
                   return (
                     <button
                       key={app.name}
                       type="button"
                       onClick={() => setUpiApp(app.name)}
-                      className={`py-2 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2 cursor-pointer transition ${
+                      className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition ${
                         active
-                          ? "bg-[#EAF3FF] border-[#0875D1] text-[#071940]"
+                          ? "bg-[#EAF3FF] border-[#0875D1] text-[#071940] ring-1 ring-[#0875D1]/20"
                           : "bg-white border-[#ECEFF4] text-[#303B4D] hover:border-[#CBD5E1]"
                       }`}
                     >
                       <img
                         src={app.logo}
                         alt={app.name}
-                        className="w-5 h-5 rounded object-contain shrink-0 bg-white"
+                        className="w-6 h-6 rounded-md object-contain shrink-0 bg-white"
                       />
                       <span className="truncate">{app.name}</span>
                     </button>
@@ -265,6 +275,16 @@ export default function AddWithdrawalAccountPage() {
           {submitting ? "Saving Account..." : "Save Withdrawal Account"}
         </button>
       </form>
+
+      <BankSelectorModal
+        open={bankModalOpen}
+        selectedBankName={bankName}
+        onSelect={(bank) => {
+          setBankName(bank.name);
+          setBankLogo(bank.logo);
+        }}
+        onClose={() => setBankModalOpen(false)}
+      />
     </div>
   );
 }

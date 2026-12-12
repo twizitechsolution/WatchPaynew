@@ -9,9 +9,12 @@ import {
   Briefcase,
   Smartphone,
   CheckCircle2,
+  ChevronDown,
   X,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import { OFFICIAL_UPI_APPS, getOfficialBankLogo } from "@/lib/indianBanks";
+import { BankSelectorModal } from "@/components/BankSelectorModal";
 
 type AccountType = "SAVING" | "CURRENT" | "CORPORATE" | "UPI";
 
@@ -22,19 +25,6 @@ const TYPES: { id: AccountType; label: string; desc: string; icon: React.Compone
   { id: "UPI", label: "UPI ID", desc: "Verified UPI handle", icon: Smartphone },
 ];
 
-const UPI_APPS: { name: string; logo: string }[] = [
-  { name: "Google Pay", logo: "/assets/img/upi/gpay.svg" },
-  { name: "PhonePe", logo: "/assets/img/upi/phonepe.svg" },
-  { name: "Paytm", logo: "/assets/img/banks/paytm-mark.jpg" },
-  { name: "Navi", logo: "/assets/img/upi/navi.svg" },
-  { name: "BHIM", logo: "/assets/img/upi/bhim.svg" },
-  { name: "Amazon Pay", logo: "/assets/img/upi/amazonpay.svg" },
-  { name: "CRED", logo: "/assets/img/upi/cred.svg" },
-  { name: "Super.money", logo: "/assets/img/upi/supermoney.svg" },
-  { name: "WhatsApp Pay", logo: "/assets/img/upi/whatsapp.svg" },
-  { name: "Other", logo: "/assets/img/upi/upi-default.svg" },
-];
-
 export default function AddAccountPage() {
   const { showToast } = useToast();
 
@@ -43,13 +33,15 @@ export default function AddAccountPage() {
 
   const [holderName, setHolderName] = useState("");
   const [bankName, setBankName] = useState("");
+  const [bankLogo, setBankLogo] = useState("");
+  const [bankModalOpen, setBankModalOpen] = useState(false);
   const [accountNumber, setAccountNumber] = useState("");
   const [confirmAccountNumber, setConfirmAccountNumber] = useState("");
   const [ifscCode, setIfscCode] = useState("");
   const [branchName, setBranchName] = useState("");
   const [registeredMobile, setRegisteredMobile] = useState("");
   const [upiId, setUpiId] = useState("");
-  const [upiApp, setUpiApp] = useState("PhonePe");
+  const [upiApp, setUpiApp] = useState("");
   const [accountPin, setAccountPin] = useState("");
 
   const [upiModalOpen, setUpiModalOpen] = useState(false);
@@ -71,13 +63,21 @@ export default function AddAccountPage() {
     }
 
     if (selectedType === "UPI") {
+      if (!upiApp) {
+        setError("Please select a UPI App.");
+        return;
+      }
       if (!upiId.includes("@")) {
         setError("Please enter a valid UPI ID (e.g. name@upi).");
         return;
       }
     } else {
-      if (!holderName.trim() || !bankName.trim()) {
-        setError("Account Holder Name and Bank Name are required.");
+      if (!bankName.trim()) {
+        setError("Please select your bank.");
+        return;
+      }
+      if (!holderName.trim()) {
+        setError("Account Holder Name is required.");
         return;
       }
       if (accountNumber.length < 6 || accountNumber !== confirmAccountNumber) {
@@ -229,33 +229,54 @@ export default function AddAccountPage() {
       )}
 
       {step === 2 && selectedType && (
-        <form onSubmit={handleStep2Next} className="wp-card p-5 space-y-4">
-          <h2 className="text-sm font-semibold text-[#0F172A]">
-            {selectedType === "UPI" ? "UPI Account Details" : "Bank Account Details"}
-          </h2>
+        <form onSubmit={handleStep2Next} className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_4px_16px_rgba(7,25,64,0.05)] p-5 space-y-4">
+          <div className="flex items-center justify-between pb-2.5 border-b border-[#ECEFF4]">
+            <div>
+              <h2 className="text-sm font-bold text-[#303B4D]">
+                {selectedType === "UPI" ? "UPI Account Details" : "Bank Account Details"}
+              </h2>
+              <p className="text-[11px] text-[#7B8492]">Step 2 of 4 &middot; Enter verified details</p>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#EAF3FF] text-[#0875D1] text-[10px] font-bold">
+              {selectedType}
+            </span>
+          </div>
 
           {selectedType === "UPI" ? (
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">UPI App</label>
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                  UPI App *
+                </label>
                 <button
                   type="button"
                   onClick={() => setUpiModalOpen(true)}
                   className={`${inputCls} text-left flex items-center justify-between cursor-pointer`}
                 >
-                  <span className="flex items-center gap-2.5">
-                    <img
-                      src={UPI_APPS.find((a) => a.name === upiApp)?.logo || "/assets/img/upi/upi-default.svg"}
-                      alt={upiApp}
-                      className="w-5 h-5 rounded object-cover"
-                    />
-                    <span className="font-medium">{upiApp}</span>
+                  {upiApp ? (
+                    <span className="flex items-center gap-2.5">
+                      <img
+                        src={
+                          OFFICIAL_UPI_APPS.find((a) => a.name === upiApp)?.logo ||
+                          "/assets/img/upi/upi.png"
+                        }
+                        alt={upiApp}
+                        className="w-6 h-6 rounded-md object-contain bg-white"
+                      />
+                      <span className="font-semibold text-[#303B4D]">{upiApp}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#7B8492]">Select UPI App</span>
+                  )}
+                  <span className="text-xs font-bold text-[#0875D1]">
+                    {upiApp ? "Change" : "Select"}
                   </span>
-                  <span className="text-xs font-semibold text-[#1D4ED8]">Change</span>
                 </button>
               </div>
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">UPI ID *</label>
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                  UPI ID *
+                </label>
                 <input
                   type="text"
                   value={upiId}
@@ -267,77 +288,106 @@ export default function AddAccountPage() {
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-3.5">
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                  Select Bank *
+                </label>
+                <button
+                  type="button"
+                  onClick={() => setBankModalOpen(true)}
+                  className={`${inputCls} text-left flex items-center justify-between gap-2 cursor-pointer`}
+                >
+                  {bankName ? (
+                    <span className="flex items-center gap-2.5 min-w-0">
+                      <img
+                        src={bankLogo || getOfficialBankLogo(bankName, ifscCode)}
+                        alt={bankName}
+                        className="w-6 h-6 rounded-md object-contain bg-white border border-[#ECEFF4] p-0.5 shrink-0"
+                      />
+                      <span className="font-semibold text-[#303B4D] truncate">{bankName}</span>
+                    </span>
+                  ) : (
+                    <span className="text-[#7B8492]">Choose your bank</span>
+                  )}
+                  <ChevronDown className="w-4 h-4 text-[#7B8492] shrink-0" />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
                   Account Holder Name *
                 </label>
                 <input
                   type="text"
                   value={holderName}
                   onChange={(e) => setHolderName(e.target.value)}
+                  placeholder="Enter full name as per bank"
                   required
                   className={inputCls}
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">Bank Name *</label>
-                <input
-                  type="text"
-                  value={bankName}
-                  onChange={(e) => setBankName(e.target.value)}
-                  required
-                  className={inputCls}
-                />
-              </div>
-              <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
                   Account Number *
                 </label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={accountNumber}
                   onChange={(e) => setAccountNumber(e.target.value.replace(/\D/g, ""))}
+                  placeholder="Enter bank account number"
                   required
                   className={`${inputCls} font-mono`}
                 />
               </div>
+
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
                   Confirm Account Number *
                 </label>
                 <input
                   type="text"
+                  inputMode="numeric"
                   value={confirmAccountNumber}
                   onChange={(e) => setConfirmAccountNumber(e.target.value.replace(/\D/g, ""))}
+                  placeholder="Re-enter bank account number"
                   required
                   className={`${inputCls} font-mono`}
                 />
               </div>
-              <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">IFSC Code *</label>
-                <input
-                  type="text"
-                  value={ifscCode}
-                  onChange={(e) => setIfscCode(e.target.value.toUpperCase().slice(0, 11))}
-                  placeholder="e.g. SBIN0001523"
-                  required
-                  className={`${inputCls} font-mono uppercase`}
-                />
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                    IFSC Code *
+                  </label>
+                  <input
+                    type="text"
+                    value={ifscCode}
+                    onChange={(e) => setIfscCode(e.target.value.toUpperCase().slice(0, 11))}
+                    placeholder="SBIN0001523"
+                    required
+                    className={`${inputCls} font-mono uppercase`}
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                    Branch (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={branchName}
+                    onChange={(e) => setBranchName(e.target.value)}
+                    placeholder="City / Branch"
+                    className={inputCls}
+                  />
+                </div>
               </div>
+
               <div>
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">
-                  Branch Name (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={branchName}
-                  onChange={(e) => setBranchName(e.target.value)}
-                  className={inputCls}
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <label className="block text-xs font-medium text-[#475569] mb-1.5">
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
                   UPI ID (Optional)
                 </label>
                 <input
@@ -351,9 +401,9 @@ export default function AddAccountPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="pt-2 border-t border-[#ECEFF4] space-y-3.5">
             <div>
-              <label className="block text-xs font-medium text-[#475569] mb-1.5">
+              <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
                 Registered Mobile Number *
               </label>
               <input
@@ -366,7 +416,7 @@ export default function AddAccountPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-[#475569] mb-1.5">
+              <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
                 Account PIN (Required) *
               </label>
               <input
@@ -483,7 +533,7 @@ export default function AddAccountPage() {
                 </button>
               </div>
               <div className="grid grid-cols-2 gap-2.5 max-h-[60vh] overflow-y-auto">
-                {UPI_APPS.map((app) => (
+                {OFFICIAL_UPI_APPS.map((app) => (
                   <button
                     key={app.name}
                     type="button"
@@ -493,7 +543,7 @@ export default function AddAccountPage() {
                     }}
                     className={`py-2.5 px-3 rounded-xl border text-xs font-semibold flex items-center gap-2.5 cursor-pointer transition ${
                       upiApp === app.name
-                        ? "bg-[#EAF3FF] border-[#0875D1] text-[#092D70]"
+                        ? "bg-[#EAF3FF] border-[#0875D1] text-[#071940]"
                         : "bg-white border-[#ECEFF4] text-[#303B4D] hover:border-[#CBD5E1]"
                     }`}
                   >
@@ -510,6 +560,16 @@ export default function AddAccountPage() {
           </div>,
           document.body
         )}
+
+      <BankSelectorModal
+        open={bankModalOpen}
+        selectedBankName={bankName}
+        onSelect={(bank) => {
+          setBankName(bank.name);
+          setBankLogo(bank.logo);
+        }}
+        onClose={() => setBankModalOpen(false)}
+      />
     </div>
   );
 }

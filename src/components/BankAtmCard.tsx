@@ -1,6 +1,7 @@
 "use client";
 
 import React from "react";
+import { getOfficialBankLogo, getOfficialUpiLogo } from "@/lib/indianBanks";
 
 export interface AtmCardAccount {
   id: number;
@@ -21,39 +22,9 @@ export function getAtmCardLogo(acc: {
   upiApp?: string | null;
 }): string {
   if (acc.type === "UPI") {
-    const app = (acc.upiApp || "").toLowerCase();
-    if (app.includes("google") || app.includes("gpay")) return "/assets/img/upi/gpay.svg";
-    if (app.includes("phonepe")) return "/assets/img/upi/phonepe.svg";
-    if (app.includes("paytm")) return "/assets/img/banks/paytm-mark.jpg";
-    if (app.includes("navi")) return "/assets/img/upi/navi.svg";
-    if (app.includes("bhim")) return "/assets/img/upi/bhim.svg";
-    if (app.includes("amazon")) return "/assets/img/upi/amazonpay.svg";
-    if (app.includes("cred")) return "/assets/img/upi/cred.svg";
-    if (app.includes("super")) return "/assets/img/upi/supermoney.svg";
-    if (app.includes("whatsapp")) return "/assets/img/upi/whatsapp.svg";
-    return "/assets/img/upi/upi-default.svg";
+    return getOfficialUpiLogo(acc.upiApp);
   }
-  const bankName = (acc.bankName || "").toLowerCase();
-  const ifsc = (acc.ifscCode || "").toUpperCase();
-  if (bankName.includes("sbi") || bankName.includes("state bank") || ifsc.startsWith("SBIN")) {
-    return "/assets/img/banks/sbi.png";
-  }
-  if (bankName.includes("standard chartered") || ifsc.startsWith("SCBL")) {
-    return "/assets/img/banks/standard-chartered.svg";
-  }
-  if (bankName.includes("bank of india") || bankName.includes("boi") || ifsc.startsWith("BKID")) {
-    return "/assets/img/banks/bank-of-india.svg";
-  }
-  if (bankName.includes("hdfc") || ifsc.startsWith("HDFC")) {
-    return "/assets/img/banks/hdfc.svg";
-  }
-  if (bankName.includes("icici") || ifsc.startsWith("ICIC")) {
-    return "/assets/img/banks/icici.svg";
-  }
-  if (bankName.includes("axis") || ifsc.startsWith("UTIB")) {
-    return "/assets/img/banks/axis.svg";
-  }
-  return "/assets/img/banks/default-bank.svg";
+  return getOfficialBankLogo(acc.bankName, acc.ifscCode);
 }
 
 function formatCardDigits(accountNumber?: string | null): string {
