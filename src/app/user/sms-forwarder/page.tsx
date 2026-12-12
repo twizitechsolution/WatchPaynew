@@ -142,7 +142,7 @@ export default function SmsForwarderPage() {
         aria-label={label}
         onClick={onClick}
         className={`w-12 h-6 rounded-full transition-colors p-0.5 shrink-0 cursor-pointer ${
-          checked ? "bg-[#12B9D5]" : "bg-[#CBD5E1]"
+          checked ? "bg-[#0875D1]" : "bg-[#CBD5E1]"
         }`}
       >
         <div
@@ -169,24 +169,27 @@ export default function SmsForwarderPage() {
 
   return (
     <div className="space-y-4 wp-animate-in">
-      {/* App Status Card */}
-      <div className="bg-white rounded-2xl border border-[#ECEFF4] p-4 flex items-center justify-between gap-3">
+      {/* Unified Navy Gradient Header with Live Status */}
+      <div className="-mx-4 -mt-4 wp-fintech-card px-5 pt-5 pb-11 rounded-b-[24px] text-white flex items-start justify-between gap-3">
         <div>
-          <h1 className="text-base font-bold text-[#303B4D]">App Status</h1>
-          <p className="text-xs text-[#7B8492] mt-0.5">Current state of SMS Forwarder</p>
+          <h1 className="text-lg font-bold tracking-tight">SMS Forwarder</h1>
+          <p className="text-xs text-white/80 mt-0.5">Real-time Bank SMS &amp; UPI Sync</p>
         </div>
         <span
-          className={`px-3.5 py-1.5 rounded-lg text-xs font-bold tracking-wide text-white ${
-            isOnline ? "bg-[#16A34A]" : "bg-[#EF4444]"
+          className={`px-3 py-1 rounded-full text-[11px] font-bold tracking-wide text-white inline-flex items-center gap-1.5 shrink-0 border ${
+            isOnline
+              ? "bg-[#16A34A] border-emerald-300/40"
+              : "bg-[#EF4444] border-red-300/40"
           }`}
         >
+          <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
           {isOnline ? "ONLINE" : "OFFLINE"}
         </span>
       </div>
 
-      {/* Bank Details Section */}
-      <div className="bg-white rounded-2xl border border-[#ECEFF4] p-4 space-y-2.5">
-        <p className="text-[11px] font-bold uppercase tracking-wider text-[#12B9D5]">
+      {/* Overlapping Bank Details Section */}
+      <div className="-mt-7 relative z-10 bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_6px_20px_rgba(7,25,64,0.08)] p-4 space-y-2.5">
+        <p className="text-[11px] font-bold uppercase tracking-wider text-[#0875D1]">
           Bank Details
         </p>
         <div>
@@ -196,7 +199,7 @@ export default function SmsForwarderPage() {
           </p>
         </div>
         <div className="flex items-center rounded-xl border border-[#ECEFF4] bg-white overflow-hidden focus-within:border-[#0875D1]">
-          <span className="px-3.5 py-3 bg-[#F5F6FA] text-sm font-semibold text-[#303B4D] border-r border-[#ECEFF4]">
+          <span className="px-3.5 py-3 bg-[#EAF3FF] text-sm font-bold text-[#071940] border-r border-[#ECEFF4]">
             +91
           </span>
           <input
@@ -209,24 +212,29 @@ export default function SmsForwarderPage() {
             }}
             onBlur={() => saveUpdate({ mobile: config.mobile })}
             placeholder="8989898989"
-            className="flex-1 h-11 px-3.5 text-sm font-medium text-[#303B4D] focus:outline-none tabular-nums"
+            className="flex-1 h-11 px-3.5 text-sm font-semibold text-[#303B4D] focus:outline-none tabular-nums"
           />
         </div>
       </div>
 
       {/* Forwarding Function */}
-      <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] overflow-hidden">
         <div className="px-4 py-2.5 bg-[#F5F6FA] border-b border-[#ECEFF4]">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#7B8492]">
             Forwarding Function
           </p>
         </div>
         <div className="p-4 flex items-center justify-between gap-3">
-          <div>
-            <p className="text-sm font-bold text-[#303B4D]">Forward Sms</p>
-            <p className="text-xs text-[#7B8492] mt-0.5">
-              Main switch, requires permissions to read and send SMS messages.
-            </p>
+          <div className="flex items-start gap-3">
+            <span className="w-10 h-10 rounded-xl bg-[#EAF3FF] text-[#0875D1] flex items-center justify-center shrink-0">
+              <MessageSquareText className="w-5 h-5" />
+            </span>
+            <div>
+              <p className="text-sm font-bold text-[#303B4D]">Forward Sms</p>
+              <p className="text-xs text-[#7B8492] mt-0.5">
+                Main switch, requires permissions to read and send SMS messages.
+              </p>
+            </div>
           </div>
           <ToggleSwitch
             checked={config.forwardSms}
@@ -237,7 +245,7 @@ export default function SmsForwarderPage() {
       </div>
 
       {/* Keep Alive Settings */}
-      <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden">
+      <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] overflow-hidden">
         <div className="px-4 py-2.5 bg-[#F5F6FA] border-b border-[#ECEFF4]">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[#7B8492]">
             Keep Alive Settings
@@ -245,11 +253,16 @@ export default function SmsForwarderPage() {
         </div>
         <div className="divide-y divide-[#ECEFF4]">
           <div className="p-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-[#303B4D]">Auto Startup</p>
-              <p className="text-xs text-[#7B8492] mt-0.5">
-                Allow Apps to Self-Start for background running.
-              </p>
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-[#EAF9F0] text-[#16A34A] flex items-center justify-center shrink-0">
+                <Phone className="w-5 h-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-[#303B4D]">Auto Startup</p>
+                <p className="text-xs text-[#7B8492] mt-0.5">
+                  Allow Apps to Self-Start for background running.
+                </p>
+              </div>
             </div>
             <ToggleSwitch
               checked={config.autoStartup}
@@ -259,11 +272,16 @@ export default function SmsForwarderPage() {
           </div>
 
           <div className="p-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-[#303B4D]">Battery Optimization</p>
-              <p className="text-xs text-[#7B8492] mt-0.5">
-                Ignore battery limits for continuous background running.
-              </p>
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-[#FFF2E7] text-[#F97316] flex items-center justify-center shrink-0">
+                <Zap className="w-5 h-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-[#303B4D]">Battery Optimization</p>
+                <p className="text-xs text-[#7B8492] mt-0.5">
+                  Ignore battery limits for continuous background running.
+                </p>
+              </div>
             </div>
             <ToggleSwitch
               checked={config.batteryOptimization}
@@ -273,11 +291,16 @@ export default function SmsForwarderPage() {
           </div>
 
           <div className="p-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-[#303B4D]">Hide from recent Apps</p>
-              <p className="text-xs text-[#7B8492] mt-0.5">
-                Hide SmsForwarder from recent task list.
-              </p>
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-[#F4ECFF] text-[#7C3AED] flex items-center justify-center shrink-0">
+                <Lock className="w-5 h-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-[#303B4D]">Hide from recent Apps</p>
+                <p className="text-xs text-[#7B8492] mt-0.5">
+                  Hide SmsForwarder from recent task list.
+                </p>
+              </div>
             </div>
             <ToggleSwitch
               checked={config.hideRecent}
@@ -287,11 +310,16 @@ export default function SmsForwarderPage() {
           </div>
 
           <div className="p-4 flex items-center justify-between gap-3">
-            <div>
-              <p className="text-sm font-bold text-[#303B4D]">Enable Cactus Keep Alive</p>
-              <p className="text-xs text-[#7B8492] mt-0.5">
-                Silent process for JobScheduler and background service
-              </p>
+            <div className="flex items-start gap-3">
+              <span className="w-10 h-10 rounded-xl bg-[#FFF9DF] text-[#D97706] flex items-center justify-center shrink-0">
+                <Settings className="w-5 h-5" />
+              </span>
+              <div>
+                <p className="text-sm font-bold text-[#303B4D]">Enable Cactus Keep Alive</p>
+                <p className="text-xs text-[#7B8492] mt-0.5">
+                  Silent process for JobScheduler and background service
+                </p>
+              </div>
             </div>
             <ToggleSwitch
               checked={config.cactusKeepAlive}

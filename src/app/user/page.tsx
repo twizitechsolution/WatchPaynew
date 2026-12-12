@@ -9,7 +9,11 @@ import {
   ArrowDownLeft,
   ChevronLeft,
   ChevronRight,
-  Gift,
+  ShieldCheck,
+  TrendingUp,
+  Activity,
+  Award,
+  Wallet,
 } from "lucide-react";
 import { formatINR, formatRelativeTime } from "@/lib/format";
 import { PosterModal } from "@/components/PosterModal";
@@ -53,33 +57,6 @@ interface DashboardData {
     createdAt: string;
   }[];
   analytics: { day: string; credit: number; debit: number }[];
-}
-
-function getDynamicBankLogo(
-  primaryBank?: { bankName: string; ifscCode: string; type: string } | null
-): { src: string; label: string } {
-  const bankName = (primaryBank?.bankName || "").toLowerCase();
-  const ifsc = (primaryBank?.ifscCode || "").toUpperCase();
-
-  if (bankName.includes("sbi") || bankName.includes("state bank") || ifsc.startsWith("SBIN")) {
-    return { src: "/assets/img/banks/sbi.png", label: "State Bank of India" };
-  }
-  if (bankName.includes("standard chartered") || ifsc.startsWith("SCBL")) {
-    return { src: "/assets/img/banks/standard-chartered.svg", label: "Standard Chartered" };
-  }
-  if (bankName.includes("bank of india") || bankName.includes("boi") || ifsc.startsWith("BKID")) {
-    return { src: "/assets/img/banks/bank-of-india.svg", label: "Bank of India" };
-  }
-  if (bankName.includes("hdfc") || ifsc.startsWith("HDFC")) {
-    return { src: "/assets/img/banks/hdfc.svg", label: "HDFC Bank" };
-  }
-  if (bankName.includes("icici") || ifsc.startsWith("ICIC")) {
-    return { src: "/assets/img/banks/icici.svg", label: "ICICI Bank" };
-  }
-  if (bankName.includes("axis") || ifsc.startsWith("UTIB")) {
-    return { src: "/assets/img/banks/axis.svg", label: "Axis Bank" };
-  }
-  return { src: "/assets/img/banks/sbi.png", label: "Linked Bank" };
 }
 
 export default function DashboardPage() {
@@ -191,7 +168,6 @@ export default function DashboardPage() {
 
   const { user, linkedAccounts = [], recentTransactions } = data;
   const isRunning = user.accountStatus === "ACTIVE";
-  const bankLogo = getDynamicBankLogo(user.primaryBank);
 
   return (
     <div className="space-y-4 wp-animate-in">
@@ -239,26 +215,29 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          <div className="w-11 h-11 rounded-xl bg-white p-1.5 flex items-center justify-center shrink-0 shadow-sm">
-            <img
-              src={bankLogo.src}
-              alt={bankLogo.label}
-              className="w-full h-full object-contain"
-            />
+          <div className="px-3 py-1.5 rounded-xl bg-white/12 border border-white/20 flex items-center gap-1.5 shrink-0 backdrop-blur-xs">
+            <ShieldCheck className="w-4 h-4 text-emerald-300" />
+            <span className="text-[10px] font-bold tracking-wider uppercase text-white">
+              WatchPay Vault
+            </span>
           </div>
         </div>
 
-        <div className="relative z-10 flex items-end justify-between gap-3 pt-4 border-t border-white/15">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-blue-100/75">Today&apos;s Commission:</span>
-              <span className="font-semibold text-emerald-300 tabular-nums">
+        <div className="relative z-10 flex items-end justify-between gap-3 pt-3.5 mt-2 border-t border-white/15">
+          <div className="grid grid-cols-2 gap-4 flex-1">
+            <div>
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-blue-100/70">
+                Today&apos;s Comm
+              </span>
+              <span className="text-xs font-bold text-emerald-300 tabular-nums mt-0.5 block">
                 +{formatINR(user.todayCommission)}
               </span>
             </div>
-            <div className="flex items-center gap-1.5 text-xs">
-              <span className="text-blue-100/75">Today&apos;s Volume:</span>
-              <span className="font-semibold text-white tabular-nums">
+            <div>
+              <span className="block text-[10px] font-medium uppercase tracking-wider text-blue-100/70">
+                Today&apos;s Vol
+              </span>
+              <span className="text-xs font-bold text-white tabular-nums mt-0.5 block">
                 {formatINR(user.todayVolume)}
               </span>
             </div>
@@ -395,47 +374,77 @@ export default function DashboardPage() {
         </div>
       )}
 
-      {/* 2x2 KPI Summary Cards */}
+      {/* 2x2 Banking KPI Summary Cards */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="wp-card p-3.5 flex flex-col justify-between">
-          <p className="text-[11px] font-medium text-[#7B8492]">Today&apos;s Commission</p>
-          <p className="text-base font-bold text-[#16A34A] mt-1.5 tabular-nums">
-            {formatINR(user.todayCommission)}
-          </p>
+        <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="w-8 h-8 rounded-xl bg-[#EAF9F0] text-[#16A34A] flex items-center justify-center">
+              <TrendingUp className="w-4 h-4" />
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-[#EAF9F0] text-[#16A34A] text-[10px] font-bold">
+              +12%
+            </span>
+          </div>
+          <div>
+            <p className="text-[11px] font-medium text-[#7B8492]">Today&apos;s Commission</p>
+            <p className="text-base font-bold text-[#16A34A] mt-0.5 tabular-nums">
+              {formatINR(user.todayCommission)}
+            </p>
+          </div>
         </div>
 
-        <div className="wp-card p-3.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] font-medium text-[#7B8492]">Today&apos;s Volume</p>
+        <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="w-8 h-8 rounded-xl bg-[#EAF3FF] text-[#0875D1] flex items-center justify-center">
+              <Activity className="w-4 h-4" />
+            </span>
             <Link
               href="/user/debit-history"
-              className="text-[11px] font-semibold text-[#0875D1] hover:underline shrink-0"
+              className="text-[11px] font-bold text-[#0875D1] hover:underline shrink-0"
             >
               Debits &rarr;
             </Link>
           </div>
-          <p className="text-base font-bold text-[#092D70] mt-1.5 tabular-nums">
-            {formatINR(user.todayVolume)}
-          </p>
+          <div>
+            <p className="text-[11px] font-medium text-[#7B8492]">Today&apos;s Volume</p>
+            <p className="text-base font-bold text-[#071940] mt-0.5 tabular-nums">
+              {formatINR(user.todayVolume)}
+            </p>
+          </div>
         </div>
 
-        <div className="wp-card p-3.5 flex flex-col justify-between">
-          <p className="text-[11px] font-medium text-[#7B8492]">Total Commission</p>
-          <p className="text-base font-bold text-[#092D70] mt-1.5 tabular-nums">
-            {formatINR(user.totalCommission)}
-          </p>
+        <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="w-8 h-8 rounded-xl bg-[#F4ECFF] text-[#7C3AED] flex items-center justify-center">
+              <Award className="w-4 h-4" />
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-[#F5F6FA] text-[#7B8492] text-[10px] font-semibold">
+              Lifetime
+            </span>
+          </div>
+          <div>
+            <p className="text-[11px] font-medium text-[#7B8492]">Total Commission</p>
+            <p className="text-base font-bold text-[#071940] mt-0.5 tabular-nums">
+              {formatINR(user.totalCommission)}
+            </p>
+          </div>
         </div>
 
-        <div className="wp-card p-3.5 flex flex-col justify-between">
-          <div className="flex items-center justify-between gap-1">
-            <p className="text-[11px] font-medium text-[#7B8492]">Total Withdraw</p>
-            <span className="px-1.5 py-0.5 rounded bg-[#F5F6FA] text-[#7B8492] text-[10px] font-semibold">
+        <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] p-3.5 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <span className="w-8 h-8 rounded-xl bg-[#FFF2E7] text-[#F97316] flex items-center justify-center">
+              <Wallet className="w-4 h-4" />
+            </span>
+            <span className="px-2 py-0.5 rounded-full bg-[#FFF2E7] text-[#D97706] text-[10px] font-bold">
               Min ₹200
             </span>
           </div>
-          <p className="text-base font-bold text-[#092D70] mt-1.5 tabular-nums">
-            {formatINR(user.totalWithdraw)}
-          </p>
+          <div>
+            <p className="text-[11px] font-medium text-[#7B8492]">Total Withdraw</p>
+            <p className="text-base font-bold text-[#071940] mt-0.5 tabular-nums">
+              {formatINR(user.totalWithdraw)}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -447,23 +456,30 @@ export default function DashboardPage() {
         todayCommission={user.todayCommission}
       />
 
-      {/* Refer & Earn Compact Row */}
+      {/* Refer & Earn Compact Banner */}
       <Link
         href="/user/referral"
-        className="wp-card p-3.5 flex items-center justify-between gap-3 active:scale-[0.99] transition"
+        className="wp-fintech-card rounded-2xl p-4 flex items-center justify-between gap-3 text-white shadow-[0_6px_18px_rgba(7,25,64,0.16)] active:scale-[0.99] transition"
       >
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-[#FFF2E7] text-[#F97316] flex items-center justify-center shrink-0">
-            <Gift className="w-5 h-5" />
-          </div>
+          <img
+            src="/assets/img/icons/shortcut-team.jpg"
+            alt="Refer & Earn"
+            className="w-11 h-11 rounded-xl object-cover border border-white/20 shrink-0"
+          />
           <div className="min-w-0">
-            <p className="text-sm font-bold text-[#303B4D]">Refer &amp; Earn</p>
-            <p className="text-xs text-[#7B8492] truncate">
-              Share your code &amp; earn 20% commission
+            <div className="flex items-center gap-2">
+              <p className="text-sm font-bold">Refer &amp; Earn</p>
+              <span className="px-2 py-0.5 rounded-full bg-[#16A34A] text-white text-[10px] font-bold">
+                20% BONUS
+              </span>
+            </div>
+            <p className="text-xs text-white/80 truncate mt-0.5">
+              Invite partners &amp; earn on every activation
             </p>
           </div>
         </div>
-        <ChevronRight className="w-4 h-4 text-[#B0B8C4] shrink-0" />
+        <ChevronRight className="w-4 h-4 text-white/80 shrink-0" />
       </Link>
 
       {/* Latest Transactions Mobile List */}

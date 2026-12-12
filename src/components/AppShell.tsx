@@ -107,23 +107,37 @@ export function AppShell({
         <div className="grid grid-cols-5 items-center">
           <Link
             href="/user"
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
-              pathname === "/user" ? "text-[#0875D1]" : "text-[#7B8492]"
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold transition active:scale-95 ${
+              pathname === "/user" ? "text-[#071940]" : "text-[#7B8492]"
             }`}
           >
-            <Home className="w-5 h-5" />
+            <span
+              className={`px-3 py-1 rounded-full transition ${
+                pathname === "/user" ? "bg-[#EAF3FF] text-[#0875D1]" : ""
+              }`}
+            >
+              <Home className="w-4.5 h-4.5" />
+            </span>
             <span>Home</span>
           </Link>
 
           <Link
             href="/user/transactions"
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold transition active:scale-95 ${
               pathname.startsWith("/user/transactions") || pathname.startsWith("/user/debit-history")
-                ? "text-[#0875D1]"
+                ? "text-[#071940]"
                 : "text-[#7B8492]"
             }`}
           >
-            <BarChart3 className="w-5 h-5" />
+            <span
+              className={`px-3 py-1 rounded-full transition ${
+                pathname.startsWith("/user/transactions") || pathname.startsWith("/user/debit-history")
+                  ? "bg-[#EAF3FF] text-[#0875D1]"
+                  : ""
+              }`}
+            >
+              <BarChart3 className="w-4.5 h-4.5" />
+            </span>
             <span>Stats</span>
           </Link>
 
@@ -133,7 +147,7 @@ export function AppShell({
               aria-label="Add Account"
               className="-mt-7 flex items-center justify-center active:scale-95 transition"
             >
-              <div className="w-13 h-13 rounded-full wp-fintech-card text-white border-4 border-[#F5F6FA] shadow-[0_6px_18px_rgba(8,117,209,0.3)] flex items-center justify-center">
+              <div className="w-13 h-13 rounded-full wp-fintech-card text-white border-4 border-[#F5F6FA] shadow-[0_6px_18px_rgba(7,25,64,0.32)] flex items-center justify-center">
                 <Plus className="w-6 h-6" />
               </div>
             </Link>
@@ -141,23 +155,37 @@ export function AppShell({
 
           <Link
             href="/user/accounts"
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold transition active:scale-95 ${
               pathname.startsWith("/user/accounts") || pathname.startsWith("/user/activate-account")
-                ? "text-[#0875D1]"
+                ? "text-[#071940]"
                 : "text-[#7B8492]"
             }`}
           >
-            <CreditCard className="w-5 h-5" />
+            <span
+              className={`px-3 py-1 rounded-full transition ${
+                pathname.startsWith("/user/accounts") || pathname.startsWith("/user/activate-account")
+                  ? "bg-[#EAF3FF] text-[#0875D1]"
+                  : ""
+              }`}
+            >
+              <CreditCard className="w-4.5 h-4.5" />
+            </span>
             <span>Accounts</span>
           </Link>
 
           <Link
             href="/user/profile"
-            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-semibold transition active:scale-95 ${
-              pathname.startsWith("/user/profile") ? "text-[#0875D1]" : "text-[#7B8492]"
+            className={`flex flex-col items-center justify-center gap-0.5 py-1 text-[11px] font-bold transition active:scale-95 ${
+              pathname.startsWith("/user/profile") ? "text-[#071940]" : "text-[#7B8492]"
             }`}
           >
-            <UserIcon className="w-5 h-5" />
+            <span
+              className={`px-3 py-1 rounded-full transition ${
+                pathname.startsWith("/user/profile") ? "bg-[#EAF3FF] text-[#0875D1]" : ""
+              }`}
+            >
+              <UserIcon className="w-4.5 h-4.5" />
+            </span>
             <span>Profile</span>
           </Link>
         </div>

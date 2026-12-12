@@ -12,7 +12,7 @@ interface EarningsChartProps {
   todayCommission: number;
 }
 
-const COLORS = ["#092D70", "#0875D1", "#12B9D5", "#16A34A"];
+const COLORS = ["#071940", "#0875D1", "#12B9D5", "#16A34A"];
 
 export function DashboardChart({
   totalCommission,
@@ -53,9 +53,10 @@ export function DashboardChart({
                 data={chartData}
                 dataKey="displayValue"
                 nameKey="name"
-                innerRadius={34}
-                outerRadius={50}
-                paddingAngle={2}
+                innerRadius={35}
+                outerRadius={51}
+                paddingAngle={3}
+                cornerRadius={5}
                 stroke="none"
                 isAnimationActive={true}
               >
@@ -87,19 +88,22 @@ export function DashboardChart({
           </div>
         </div>
 
-        <div className="flex-1 space-y-2 min-w-0">
+        <div className="flex-1 space-y-1.5 min-w-0">
           {rawData.map((item, idx) => (
-            <div key={item.name} className="flex items-center justify-between gap-2 text-xs">
+            <div
+              key={item.name}
+              className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-xl bg-[#F5F6FA]"
+            >
               <div className="flex items-center gap-2 min-w-0">
                 <span
-                  className="w-2 h-2 rounded-full shrink-0"
+                  className="w-2.5 h-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: COLORS[idx] }}
                 />
-                <span className="text-[#475569] truncate">{item.name}</span>
+                <span className="text-[#303B4D] font-medium truncate">{item.name}</span>
               </div>
               <span
-                className={`font-semibold tabular-nums shrink-0 ${
-                  idx === 3 ? "text-[#059669]" : "text-[#0F172A]"
+                className={`font-bold tabular-nums shrink-0 ${
+                  idx === 3 ? "text-[#16A34A]" : "text-[#071940]"
                 }`}
               >
                 {idx === 3 ? `+${formatINR(item.value)}` : formatINR(item.value)}

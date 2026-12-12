@@ -36,28 +36,60 @@ export default function TransactionsPage() {
       .finally(() => setLoading(false));
   }, [typeFilter, query]);
 
+  const totalIn = transactions
+    .filter((t) => t.direction === "IN")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const totalOut = transactions
+    .filter((t) => t.direction === "OUT")
+    .reduce((sum, t) => sum + t.amount, 0);
+
   return (
     <div className="space-y-4 wp-animate-in">
-      {/* Unified Gradient Header */}
-      <div className="-mx-4 -mt-4 wp-fintech-card px-5 pt-5 pb-10 rounded-b-[24px] text-white">
-        <h1 className="text-lg font-bold tracking-tight">Transactions</h1>
-        <p className="text-xs text-white/80 mt-0.5">
-          Complete ledger of credits, commissions &amp; payouts
-        </p>
+      {/* Unified Navy Gradient Header */}
+      <div className="-mx-4 -mt-4 wp-fintech-card px-5 pt-5 pb-11 rounded-b-[24px] text-white flex items-start justify-between gap-3">
+        <div>
+          <h1 className="text-lg font-bold tracking-tight">Transactions</h1>
+          <p className="text-xs text-white/80 mt-0.5">
+            Complete ledger of credits, commissions &amp; payouts
+          </p>
+        </div>
+        <span className="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold shrink-0">
+          {transactions.length} Entries
+        </span>
       </div>
 
-      {/* Overlapping Filter Card */}
-      <div className="-mt-7 relative z-10 bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_4px_16px_rgba(9,45,112,0.06)] p-3.5 space-y-2.5">
+      {/* Overlapping Summary & Filter Card */}
+      <div className="-mt-7 relative z-10 bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_6px_20px_rgba(7,25,64,0.08)] p-4 space-y-3">
+        <div className="grid grid-cols-2 divide-x divide-[#ECEFF4] text-center pb-3 border-b border-[#ECEFF4]">
+          <div className="px-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#7B8492]">
+              Filtered Credits
+            </p>
+            <p className="text-sm font-bold text-[#16A34A] tabular-nums mt-0.5">
+              +{formatINR(totalIn)}
+            </p>
+          </div>
+          <div className="px-2">
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#7B8492]">
+              Filtered Debits
+            </p>
+            <p className="text-sm font-bold text-[#071940] tabular-nums mt-0.5">
+              -{formatINR(totalOut)}
+            </p>
+          </div>
+        </div>
+
         <div className="relative">
           <Search className="w-4 h-4 text-[#7B8492] absolute left-3.5 top-1/2 -translate-y-1/2" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search transactions..."
-            className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#F5F6FA] border border-[#ECEFF4] text-sm text-[#303B4D] placeholder-[#7B8492] focus:outline-none focus:bg-white focus:border-[#0875D1]"
+            placeholder="Search by title or reference ID..."
+            className="w-full h-10 pl-10 pr-3.5 rounded-xl bg-[#F5F6FA] border border-[#ECEFF4] text-sm text-[#303B4D] placeholder-[#7B8492] focus:outline-none focus:bg-white focus:border-[#0875D1]"
           />
         </div>
+
         <CustomSelect
           value={typeFilter}
           onChange={setTypeFilter}
@@ -72,6 +104,7 @@ export default function TransactionsPage() {
         />
       </div>
 
+      {/* Banking Statement List */}
       <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_10px_rgba(9,45,112,0.04)] overflow-hidden">
         {loading ? (
           <div className="p-4 space-y-3 animate-pulse">
@@ -85,7 +118,10 @@ export default function TransactionsPage() {
             {transactions.map((tx) => {
               const isIn = tx.direction === "IN";
               return (
-                <div key={tx.id} className="px-4 py-3.5 flex items-center justify-between gap-3">
+                <div
+                  key={tx.id}
+                  className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5F6FA]/60 transition"
+                >
                   <div className="flex items-center gap-3 min-w-0">
                     <span
                       className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
@@ -100,25 +136,35 @@ export default function TransactionsPage() {
                     </span>
                     <div className="min-w-0">
                       <p className="text-xs font-bold text-[#303B4D] truncate">{tx.title}</p>
-                      <p className="text-[11px] text-[#7B8492] truncate mt-0.5">
-                        {tx.referenceId} &middot; {formatDateTime(tx.createdAt)}
-                      </p>
+                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                        <span className="px-1.5 py-0.5 rounded bg-[#F5F6FA] font-mono text-[10px] text-[#7B8492]">
+                          {tx.referenceId}
+                        </span>
+                        <span className="text-[10px] text-[#7B8492]">
+                          {formatDateTime(tx.createdAt)}
+                        </span>
+                      </div>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
                     <p
                       className={`text-xs font-bold tabular-nums ${
-                        isIn ? "text-[#16A34A]" : "text-[#092D70]"
+                        isIn ? "text-[#16A34A]" : "text-[#071940]"
                       }`}
                     >
                       {isIn ? "+" : "-"}
                       {formatINR(tx.amount)}
                     </p>
                     <span
-                      className={`inline-block mt-1 px-2 py-0.5 rounded-md text-[10px] font-semibold ${
+                      className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
                         isIn ? "bg-[#EAF9F0] text-[#16A34A]" : "bg-[#F5F6FA] text-[#7B8492]"
                       }`}
                     >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${
+                          isIn ? "bg-[#16A34A]" : "bg-[#0875D1]"
+                        }`}
+                      />
                       {isIn ? "Credit" : "Debit"}
                     </span>
                   </div>
