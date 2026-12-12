@@ -14,10 +14,18 @@ export async function GET() {
     take: 5,
   });
 
-  const linkedAccounts = await prisma.linkedAccount.findMany({
+  const rawLinkedAccounts = await prisma.linkedAccount.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
   });
+  const statusRank: Record<string, number> = {
+    ACTIVE: 0,
+    INACTIVE: 1,
+    PENDING_ACTIVATION: 2,
+  };
+  const linkedAccounts = [...rawLinkedAccounts].sort(
+    (a, b) => (statusRank[a.status] ?? 3) - (statusRank[b.status] ?? 3)
+  );
   const primaryAccount =
     linkedAccounts.find((a) => a.status === "ACTIVE") ||
     linkedAccounts.find((a) => a.status !== "PENDING_ACTIVATION") ||

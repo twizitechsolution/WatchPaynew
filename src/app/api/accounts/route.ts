@@ -10,7 +10,7 @@ export async function GET() {
     return NextResponse.json({ success: false, message: "Unauthorized" }, { status: 401 });
   }
 
-  const accounts = await prisma.linkedAccount.findMany({
+  const rawAccounts = await prisma.linkedAccount.findMany({
     where: { userId: user.id },
     orderBy: { createdAt: "desc" },
     select: {
@@ -29,6 +29,15 @@ export async function GET() {
       createdAt: true,
     },
   });
+
+  const statusRank: Record<string, number> = {
+    ACTIVE: 0,
+    INACTIVE: 1,
+    PENDING_ACTIVATION: 2,
+  };
+  const accounts = [...rawAccounts].sort(
+    (a, b) => (statusRank[a.status] ?? 3) - (statusRank[b.status] ?? 3)
+  );
 
   return NextResponse.json({ success: true, accounts });
 }

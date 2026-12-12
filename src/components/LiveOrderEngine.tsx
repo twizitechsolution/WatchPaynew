@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Sparkles, Check } from "lucide-react";
+import { Check } from "lucide-react";
+import { getOfficialBankLogo, getOfficialUpiLogo } from "@/lib/indianBanks";
 
 export interface LiveCreditItem {
   account_id: number;
@@ -35,41 +36,20 @@ interface ActivePopup {
   dateTimeStr: string;
 }
 
-function getBankLogoUrl(bankName: string): string {
-  const lower = bankName.toLowerCase();
-  if (lower.includes("sbi") || lower.includes("state bank")) {
-    return "/assets/img/banks/sbi.png";
-  }
-  if (lower.includes("standard chartered")) {
-    return "/assets/img/banks/standard-chartered.svg";
-  }
-  if (lower.includes("bank of india") || lower.includes("boi")) {
-    return "/assets/img/banks/bank-of-india.svg";
-  }
-  if (lower.includes("hdfc")) {
-    return "/assets/img/banks/hdfc.svg";
-  }
-  if (lower.includes("icici")) {
-    return "/assets/img/banks/icici.svg";
-  }
-  if (lower.includes("axis")) {
-    return "/assets/img/banks/axis.svg";
-  }
-  return "/assets/img/banks/default-bank.svg";
-}
-
-function getUpiAppLogo(upiApp?: string | null): { src: string; alt: string } {
-  const app = (upiApp || "").toLowerCase();
-  if (app.includes("phonepe")) return { src: "/assets/img/upi/phonepe.svg", alt: "PhonePe" };
-  if (app.includes("google") || app.includes("gpay")) return { src: "/assets/img/upi/gpay.svg", alt: "Google Pay" };
-  if (app.includes("navi")) return { src: "/assets/img/upi/navi.svg", alt: "Navi" };
-  if (app.includes("bhim")) return { src: "/assets/img/upi/bhim.svg", alt: "BHIM" };
-  if (app.includes("amazon")) return { src: "/assets/img/upi/amazonpay.svg", alt: "Amazon Pay" };
-  if (app.includes("cred")) return { src: "/assets/img/upi/cred.svg", alt: "CRED" };
-  if (app.includes("super")) return { src: "/assets/img/upi/supermoney.svg", alt: "Super.money" };
-  if (app.includes("whatsapp")) return { src: "/assets/img/upi/whatsapp.svg", alt: "WhatsApp Pay" };
-  if (app.includes("paytm")) return { src: "/assets/img/banks/paytm-mark.jpg", alt: "Paytm" };
-  return { src: "/assets/img/banks/paytm-mark.jpg", alt: "Paytm" };
+function formatUpiDisplayName(upiApp?: string | null): string {
+  const app = (upiApp || "").trim();
+  if (!app) return "Paytm";
+  const lower = app.toLowerCase();
+  if (lower.includes("phonepe")) return "PhonePe";
+  if (lower.includes("google") || lower.includes("gpay")) return "Google Pay";
+  if (lower.includes("navi")) return "Navi";
+  if (lower.includes("bhim")) return "BHIM";
+  if (lower.includes("amazon")) return "Amazon Pay";
+  if (lower.includes("cred")) return "CRED";
+  if (lower.includes("super")) return "Super.money";
+  if (lower.includes("whatsapp")) return "WhatsApp Pay";
+  if (lower.includes("paytm")) return "Paytm";
+  return app;
 }
 
 export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
@@ -244,9 +224,10 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
 
   const { credit, variant, timeStr, dateTimeStr } = popup;
   const isUpiOnly = credit.account_type === "UPI" && Boolean(credit.upi_app);
-  const upiLogo = getUpiAppLogo(credit.upi_app);
-  const senderDisplay = isUpiOnly ? upiLogo.alt : credit.bank_name;
-  const senderLogoUrl = isUpiOnly ? upiLogo.src : getBankLogoUrl(credit.bank_name);
+  const upiDisplayName = formatUpiDisplayName(credit.upi_app);
+  const upiLogoUrl = getOfficialUpiLogo(credit.upi_app);
+  const senderDisplay = isUpiOnly ? upiDisplayName : credit.bank_name;
+  const senderLogoUrl = isUpiOnly ? upiLogoUrl : getOfficialBankLogo(credit.bank_name);
 
   if (variant === "sms") {
     return (
@@ -282,38 +263,43 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
                   alt={senderDisplay}
                   className="sms-bank-logo"
                 />
-                <span className="sms-bank-name">
-                  {senderDisplay}
-                  <span
-                    className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#0087FF] text-white ml-1.5"
-                    title="Verified"
-                  >
-                    <Check className="w-2.5 h-2.5 stroke-[3]" />
-                  </span>
-                </span>
+                <div className="min-w-0">
+                  <div className="sms-bank-name">
+                    {senderDisplay}
+                    <span
+                      className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#0087FF] text-white ml-1.5 shrink-0"
+                      title="Verified Business"
+                    >
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-[#64748B] font-medium leading-tight">
+                    Verified Business &middot; Banking SMS
+                  </p>
+                </div>
               </div>
 
-              <div className="sms-credit">
-                + ₹{credit.amount.toLocaleString("en-IN")}
+              <div className="sms-credit-row">
+                <span className="sms-credit">
+                  + ₹{credit.amount.toLocaleString("en-IN")}.00
+                </span>
+                <span className="sms-credited-pill">Credited</span>
               </div>
 
               <p className="sms-text">
-                UPI Transfer from <b>{credit.sender_name}</b> to{" "}
                 {credit.account_number ? (
                   <>
-                    Account <b>{credit.last4}</b>
+                    A/c <b>XX{credit.last4}</b> credited with INR{" "}
+                    <b>{credit.amount.toLocaleString("en-IN")}.00</b> via UPI from{" "}
+                    <b>{credit.sender_name}</b>.
                   </>
                 ) : (
                   <>
-                    UPI <b>{credit.upi_id || credit.last4}</b>
+                    Received <b>₹{credit.amount.toLocaleString("en-IN")}.00</b> from{" "}
+                    <b>{credit.sender_name}</b> to UPI <b>{credit.upi_id || credit.last4}</b>.
                   </>
                 )}
               </p>
-
-              <div className="sms-ai">
-                <Sparkles className="w-3.5 h-3.5 text-[#0087FF]" />
-                <span>AI summary</span>
-              </div>
             </div>
 
             <div className="sms-actions">
@@ -339,7 +325,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
       className="paytm-toast paytm-open"
     >
       <div className="paytm-icon">
-        <img src={upiLogo.src} alt={upiLogo.alt} />
+        <img src={isUpiOnly ? upiLogoUrl : senderLogoUrl} alt={senderDisplay} />
       </div>
       <div className="paytm-copy">
         <div className="paytm-title-row">
