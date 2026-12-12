@@ -2,14 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import {
-  ShieldCheck,
-  CheckCircle2,
-  Lock,
-  TrendingUp,
-  Activity,
-  Zap,
-} from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 
 const BANKING_PARTNERS = [
   { name: "SBI", logo: "/assets/img/banks/sbi.png" },
@@ -47,7 +40,7 @@ export function AuthHeroBanner({
         backgroundPosition: "center",
       }}
     >
-      {/* Top Integrated Brand & Status Strip (replaces white header) */}
+      {/* Top Integrated Brand & Status Strip */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
           <div className="flex items-center gap-0.5 tracking-tight">
@@ -65,49 +58,57 @@ export function AuthHeroBanner({
         </span>
       </div>
 
-      {/* Main Hero Title */}
+      {/* Main Hero Title with Framed 3D Banking Emblem */}
       <div className="flex items-center gap-3.5">
-        <img
-          src={iconSrc}
-          alt={iconAlt}
-          className="w-12 h-12 rounded-2xl object-cover shadow-lg border border-white/25 shrink-0"
-        />
+        <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-br from-white/40 to-white/10 shadow-lg shrink-0">
+          <img
+            src={iconSrc}
+            alt={iconAlt}
+            className="w-full h-full rounded-[14px] object-cover"
+          />
+        </div>
         <div>
           <p className="text-[10px] font-bold uppercase tracking-widest text-[#7DD3FC]">
             {eyebrow}
           </p>
-          <h1 className="text-[21px] font-bold tracking-tight leading-tight mt-0.5">{title}</h1>
+          <h1 className="text-[22px] font-bold tracking-tight leading-tight mt-0.5">{title}</h1>
           <p className="text-[12px] text-blue-100/85 mt-0.5">{subtitle}</p>
         </div>
       </div>
 
-      {/* Designed Banking & Trading Feature Cards */}
-      <div className="mt-5 grid grid-cols-3 gap-2">
-        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm p-2.5 flex flex-col items-center text-center shadow-inner">
-          <div className="w-7 h-7 rounded-lg bg-amber-400/20 border border-amber-300/30 flex items-center justify-center mb-1.5">
-            <TrendingUp className="w-3.5 h-3.5 text-amber-300" />
-          </div>
-          <p className="text-[14px] font-extrabold text-white leading-none">12%</p>
+      {/* Realistic 3D-Icon Banking & Settlement Feature Cards */}
+      <div className="mt-5 grid grid-cols-3 gap-2.5">
+        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm px-2 py-2.5 flex flex-col items-center text-center shadow-inner">
+          <img
+            src="/assets/img/icons/shortcut-deposit.jpg"
+            alt="12% Commission"
+            className="w-9 h-9 rounded-xl object-cover shadow-md border border-white/25 mb-1.5"
+          />
+          <p className="text-[13px] font-extrabold text-white leading-none">12%</p>
           <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
             Commission
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm p-2.5 flex flex-col items-center text-center shadow-inner">
-          <div className="w-7 h-7 rounded-lg bg-emerald-400/20 border border-emerald-300/30 flex items-center justify-center mb-1.5">
-            <Activity className="w-3.5 h-3.5 text-emerald-300" />
-          </div>
-          <p className="text-[14px] font-extrabold text-emerald-300 leading-none">24/7</p>
+        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm px-2 py-2.5 flex flex-col items-center text-center shadow-inner">
+          <img
+            src="/assets/img/icons/action-run.jpg"
+            alt="24/7 Live Payouts"
+            className="w-9 h-9 rounded-xl object-cover shadow-md border border-white/25 mb-1.5"
+          />
+          <p className="text-[13px] font-extrabold text-emerald-300 leading-none">24/7</p>
           <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
             Live Payouts
           </p>
         </div>
 
-        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm p-2.5 flex flex-col items-center text-center shadow-inner">
-          <div className="w-7 h-7 rounded-lg bg-sky-400/20 border border-sky-300/30 flex items-center justify-center mb-1.5">
-            <Zap className="w-3.5 h-3.5 text-sky-300" />
-          </div>
-          <p className="text-[14px] font-extrabold text-white leading-none">Instant</p>
+        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm px-2 py-2.5 flex flex-col items-center text-center shadow-inner">
+          <img
+            src="/assets/img/icons/shortcut-withdraw.jpg"
+            alt="Instant UPI & IMPS"
+            className="w-9 h-9 rounded-xl object-cover shadow-md border border-white/25 mb-1.5"
+          />
+          <p className="text-[13px] font-extrabold text-white leading-none">Instant</p>
           <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
             UPI &amp; IMPS
           </p>
@@ -181,29 +182,35 @@ export function AuthBankingFooter() {
         </div>
       </div>
 
-      {/* Bank-Grade Security & Settlement Architecture */}
+      {/* Bank-Grade Security & Settlement Architecture with 3D Image Icons */}
       <div className="bg-white rounded-[18px] border border-[#ECEFF4] shadow-[0_4px_16px_rgba(7,25,64,0.04)] p-3.5">
         <div className="grid grid-cols-3 gap-2.5">
           <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-t-2 border-t-[#0875D1] p-2.5 flex flex-col items-center text-center">
-            <div className="w-8 h-8 rounded-lg bg-[#EAF3FF] flex items-center justify-center mb-1.5">
-              <ShieldCheck className="w-4 h-4 text-[#0875D1]" />
-            </div>
+            <img
+              src="/assets/img/icons/shortcut-vip.jpg"
+              alt="256-Bit TLS"
+              className="w-9 h-9 rounded-xl object-cover shadow-sm border border-[#E2E8F0] mb-1.5"
+            />
             <p className="text-[11px] font-bold text-[#071940] leading-tight">256-Bit TLS</p>
             <p className="text-[10px] text-[#64748B] mt-0.5 leading-tight">Bank-grade SSL</p>
           </div>
 
           <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-t-2 border-t-[#16A34A] p-2.5 flex flex-col items-center text-center">
-            <div className="w-8 h-8 rounded-lg bg-[#EAF9F0] flex items-center justify-center mb-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#16A34A]" />
-            </div>
+            <img
+              src="/assets/img/icons/shortcut-team.jpg"
+              alt="Verified KYC"
+              className="w-9 h-9 rounded-xl object-cover shadow-sm border border-[#E2E8F0] mb-1.5"
+            />
             <p className="text-[11px] font-bold text-[#071940] leading-tight">Verified</p>
             <p className="text-[10px] text-[#64748B] mt-0.5 leading-tight">Instant bank sync</p>
           </div>
 
           <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-t-2 border-t-[#7C3AED] p-2.5 flex flex-col items-center text-center">
-            <div className="w-8 h-8 rounded-lg bg-[#F4ECFF] flex items-center justify-center mb-1.5">
-              <Lock className="w-4 h-4 text-[#7C3AED]" />
-            </div>
+            <img
+              src="/assets/img/icons/action-withdraw.jpg"
+              alt="24/7 Vault"
+              className="w-9 h-9 rounded-xl object-cover shadow-sm border border-[#E2E8F0] mb-1.5"
+            />
             <p className="text-[11px] font-bold text-[#071940] leading-tight">24/7 Vault</p>
             <p className="text-[10px] text-[#64748B] mt-0.5 leading-tight">Protected payouts</p>
           </div>
