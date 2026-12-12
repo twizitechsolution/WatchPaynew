@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   Eye,
@@ -11,12 +11,14 @@ import {
   ArrowDownLeft,
   ArrowDownToLine,
   Plus,
+  ChevronLeft,
   ChevronRight,
   Gift,
 } from "lucide-react";
-import { formatINR, formatRelativeTime, maskAccountNumber } from "@/lib/format";
+import { formatINR, formatRelativeTime } from "@/lib/format";
 import { PosterModal } from "@/components/PosterModal";
 import { DashboardChart } from "@/components/DashboardChart";
+import { BankAtmCard } from "@/components/BankAtmCard";
 
 interface DashboardData {
   user: {
@@ -57,32 +59,6 @@ interface DashboardData {
   analytics: { day: string; credit: number; debit: number }[];
 }
 
-function getAccountCardLogo(acc: {
-  type: string;
-  bankName?: string | null;
-  ifscCode?: string | null;
-  upiApp?: string | null;
-}): string {
-  if (acc.type === "UPI") {
-    const app = (acc.upiApp || "").toLowerCase();
-    if (app.includes("google") || app.includes("gpay")) return "/assets/img/upi/gpay.svg";
-    if (app.includes("phonepe")) return "/assets/img/upi/phonepe.svg";
-    if (app.includes("paytm")) return "/assets/img/banks/paytm-mark.jpg";
-    if (app.includes("navi")) return "/assets/img/upi/navi.svg";
-    if (app.includes("bhim")) return "/assets/img/upi/bhim.svg";
-    if (app.includes("amazon")) return "/assets/img/upi/amazonpay.svg";
-    if (app.includes("cred")) return "/assets/img/upi/cred.svg";
-    if (app.includes("super")) return "/assets/img/upi/supermoney.svg";
-    if (app.includes("whatsapp")) return "/assets/img/upi/whatsapp.svg";
-    return "/assets/img/upi/upi-default.svg";
-  }
-  return getDynamicBankLogo({
-    bankName: acc.bankName || "",
-    ifscCode: acc.ifscCode || "",
-    type: acc.type,
-  }).src;
-}
-
 function getDynamicBankLogo(
   primaryBank?: { bankName: string; ifscCode: string; type: string } | null
 ): { src: string; label: string } {
@@ -115,6 +91,13 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [hideBalance, setHideBalance] = useState(false);
   const [toggling, setToggling] = useState(false);
+  const cardsRef = useRef<HTMLDivElement>(null);
+
+  function scrollCards(direction: "left" | "right") {
+    if (!cardsRef.current) return;
+    const offset = direction === "left" ? -310 : 310;
+    cardsRef.current.scrollBy({ left: offset, behavior: "smooth" });
+  }
 
   async function loadDashboard() {
     try {
@@ -339,22 +322,47 @@ export default function DashboardPage() {
         </Link>
       </div>
 
-      {/* Compact My Linked Bank Cards Strip */}
+      {/* Physical ATM Cards Strip with Arrow Navigation */}
       {linkedAccounts.length > 0 && (
         <div className="space-y-2.5">
-          <div className="flex items-center justify-between px-0.5">
-            <h2 className="text-sm font-bold text-[#303B4D]">My Linked Bank Cards</h2>
-            <Link
-              href="/user/accounts"
-              className="text-xs font-semibold text-[#0875D1] hover:underline"
-            >
-              {linkedAccounts.length} Linked &rarr;
-            </Link>
+          <div className="flex items-center justify-between gap-2 px-0.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <h2 className="text-sm font-bold text-[#303B4D] truncate">My Linked Bank Cards</h2>
+              <Link
+                href="/user/accounts"
+                className="text-xs font-semibold text-[#0875D1] hover:underline shrink-0"
+              >
+                {linkedAccounts.length} Linked &rarr;
+              </Link>
+            </div>
+
+            {linkedAccounts.length > 1 && (
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={() => scrollCards("left")}
+                  aria-label="Previous card"
+                  className="w-7 h-7 rounded-full bg-white border border-[#ECEFF4] text-[#303B4D] hover:bg-[#EAF3FF] hover:text-[#0875D1] flex items-center justify-center shadow-2xs active:scale-95 transition cursor-pointer"
+                >
+                  <ChevronLeft className="w-4 h-4" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => scrollCards("right")}
+                  aria-label="Next card"
+                  className="w-7 h-7 rounded-full bg-white border border-[#ECEFF4] text-[#303B4D] hover:bg-[#EAF3FF] hover:text-[#0875D1] flex items-center justify-center shadow-2xs active:scale-95 transition cursor-pointer"
+                >
+                  <ChevronRight className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
 
-          <div className="flex gap-3 overflow-x-auto pb-1 snap-x snap-mandatory">
+          <div
+            ref={cardsRef}
+            className="flex gap-3 overflow-x-auto pb-2 snap-x snap-mandatory"
+          >
             {linkedAccounts.map((acc) => {
-              const isAccActive = acc.status === "ACTIVE";
               const isPending = acc.status === "PENDING_ACTIVATION";
               const href = isPending
                 ? `/user/activate-account?account_id=${acc.id}`
@@ -363,76 +371,9 @@ export default function DashboardPage() {
                 <Link
                   key={acc.id}
                   href={href}
-                  className={`snap-start shrink-0 w-[272px] rounded-2xl p-4 flex flex-col justify-between gap-3 transition active:scale-[0.99] ${
-                    isAccActive
-                      ? "wp-fintech-card text-white shadow-[0_6px_18px_rgba(9,45,112,0.18)]"
-                      : "bg-white border border-[#ECEFF4] text-[#303B4D] shadow-[0_2px_10px_rgba(9,45,112,0.04)]"
-                  }`}
+                  className="snap-start shrink-0 w-[304px] block active:scale-[0.99] transition"
                 >
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <img
-                        src={getAccountCardLogo(acc)}
-                        alt={acc.bankName || acc.upiApp || acc.type}
-                        className="w-9 h-9 rounded-xl bg-white p-1 object-contain border border-[#ECEFF4] shrink-0"
-                      />
-                      <div className="min-w-0">
-                        <p className="text-xs font-bold truncate uppercase">
-                          {acc.type === "UPI"
-                            ? acc.upiApp || "UPI Account"
-                            : acc.bankName || "Bank Account"}
-                        </p>
-                        <p
-                          className={`text-[11px] truncate ${
-                            isAccActive ? "text-white/75" : "text-[#7B8492]"
-                          }`}
-                        >
-                          {acc.holderName || acc.upiId || "Verified Account"}
-                        </p>
-                      </div>
-                    </div>
-
-                    <span
-                      className={`px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
-                        isAccActive
-                          ? "bg-[#16A34A] text-white"
-                          : isPending
-                          ? "bg-[#FFF9DF] text-[#D97706]"
-                          : "bg-[#F5F6FA] text-[#7B8492]"
-                      }`}
-                    >
-                      {isAccActive ? "Active" : isPending ? "Pending" : "Inactive"}
-                    </span>
-                  </div>
-
-                  <div className="flex items-end justify-between gap-2 pt-2 border-t border-current/10">
-                    <div>
-                      <p
-                        className={`text-[9px] font-semibold uppercase tracking-wider ${
-                          isAccActive ? "text-white/65" : "text-[#7B8492]"
-                        }`}
-                      >
-                        {acc.type === "UPI" ? "UPI ID" : "Account Number"}
-                      </p>
-                      <p className="text-xs font-bold font-mono tracking-wider mt-0.5">
-                        {acc.type === "UPI"
-                          ? acc.upiId || "—"
-                          : maskAccountNumber(acc.accountNumber)}
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <p
-                        className={`text-[9px] font-semibold uppercase tracking-wider ${
-                          isAccActive ? "text-white/65" : "text-[#7B8492]"
-                        }`}
-                      >
-                        {acc.ifscCode ? "IFSC" : "Type"}
-                      </p>
-                      <p className="text-[11px] font-bold font-mono mt-0.5">
-                        {acc.ifscCode || acc.type}
-                      </p>
-                    </div>
-                  </div>
+                  <BankAtmCard account={acc} fallbackHolder={user.name} compact />
                 </Link>
               );
             })}
