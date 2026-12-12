@@ -10,6 +10,8 @@ import {
   ShieldCheck,
   Plus,
   X,
+  Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
 import { BankAtmCard } from "@/components/BankAtmCard";
@@ -33,6 +35,8 @@ export default function MyAccountsPage() {
   const [accounts, setAccounts] = useState<LinkedAccount[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalAccount, setModalAccount] = useState<LinkedAccount | null>(null);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
   const [togglingId, setTogglingId] = useState<number | null>(null);
 
   async function loadAccounts() {
@@ -67,10 +71,28 @@ export default function MyAccountsPage() {
   }
 
   async function openAccountInfo(id: number) {
+    setConfirmDelete(false);
     const res = await fetch(`/api/accounts/${id}`, { cache: "no-store" });
     const data = await res.json();
     if (data.success) {
       setModalAccount(data.account);
+    }
+  }
+
+  async function handleDeleteAccount(id: number) {
+    setDeleting(true);
+    try {
+      const res = await fetch(`/api/accounts/${id}`, { method: "DELETE" });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        showToast(data.message || "Unable to delete account", "error");
+        return;
+      }
+      setAccounts((prev) => prev.filter((a) => a.id !== id));
+      setModalAccount(null);
+      setConfirmDelete(false);
+    } finally {
+      setDeleting(false);
     }
   }
 
@@ -172,7 +194,10 @@ export default function MyAccountsPage() {
                 <h3 className="text-base font-bold">Account Details</h3>
                 <button
                   type="button"
-                  onClick={() => setModalAccount(null)}
+                  onClick={() => {
+                    setModalAccount(null);
+                    setConfirmDelete(false);
+                  }}
                   aria-label="Close modal"
                   className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center cursor-pointer transition"
                 >
@@ -224,11 +249,49 @@ export default function MyAccountsPage() {
                   </span>
                 </div>
                 {modalAccount.upiId && (
-                  <div className="flex justify-between py-1.5">
+                  <div className="flex justify-between py-1.5 border-b border-[#ECEFF4]">
                     <span className="text-[#7B8492]">UPI ID</span>
                     <span className="font-semibold text-[#303B4D]">{modalAccount.upiId}</span>
                   </div>
                 )}
+
+                <div className="pt-3">
+                  {!confirmDelete ? (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmDelete(true)}
+                      className="w-full h-10 rounded-xl border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-red-100 text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer transition"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      Delete Account
+                    </button>
+                  ) : (
+                    <div className="rounded-2xl border border-[#FECACA] bg-[#FEF2F2] p-3.5 space-y-2.5 text-center">
+                      <div className="flex items-center justify-center gap-1.5 text-[#DC2626] font-bold text-xs">
+                        <AlertTriangle className="w-4 h-4" />
+                        <span>Are you sure you want to delete this account?</span>
+                      </div>
+                      <div className="grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDelete(false)}
+                          disabled={deleting}
+                          className="h-9 rounded-xl border border-[#E2E8F0] bg-white text-[#303B4D] text-xs font-bold cursor-pointer hover:bg-slate-50 transition"
+                        >
+                          Cancel
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAccount(modalAccount.id)}
+                          disabled={deleting}
+                          className="h-9 rounded-xl bg-[#DC2626] text-white text-xs font-bold cursor-pointer hover:bg-red-700 transition disabled:opacity-60"
+                        >
+                          {deleting ? "Deleting..." : "Confirm Delete"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
             </div>
           </div>,

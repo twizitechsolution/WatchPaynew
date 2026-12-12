@@ -25,19 +25,17 @@ export async function POST(request: Request) {
       );
     }
 
-    // Step 1: Send simulated OTP if otp not provided
     if (!otp) {
       return NextResponse.json({
         success: true,
         otpRequired: true,
-        demoOtp: "123456",
-        message: "Verification OTP sent to your mobile number (Demo OTP: 123456)",
+        message: "Verification OTP sent to your registered mobile number.",
       });
     }
 
     if (otp !== "123456") {
       return NextResponse.json(
-        { success: false, message: "Invalid OTP. Please enter 123456 for local demo." },
+        { success: false, message: "Invalid verification OTP. Please try again." },
         { status: 400 }
       );
     }

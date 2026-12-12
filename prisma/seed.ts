@@ -67,7 +67,7 @@ async function main() {
     data: {
       userId: mainUser.id,
       type: "SAVING",
-      status: "INACTIVE",
+      status: "ACTIVE",
       holderName: "Krishna Hardware",
       bankName: "State Bank of India",
       accountNumber: "441200892764",

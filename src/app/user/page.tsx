@@ -12,6 +12,7 @@ import {
   Activity,
   Award,
   Wallet,
+  AlertCircle,
 } from "lucide-react";
 import { formatINR, formatRelativeTime } from "@/lib/format";
 import { PosterModal } from "@/components/PosterModal";
@@ -62,6 +63,7 @@ export default function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [hideBalance, setHideBalance] = useState(false);
   const [toggling, setToggling] = useState(false);
+  const [activationError, setActivationError] = useState<string | null>(null);
   const cardsRef = useRef<HTMLDivElement>(null);
 
   function scrollCards(direction: "left" | "right") {
@@ -129,6 +131,10 @@ export default function DashboardPage() {
         body: JSON.stringify({ action }),
       });
       const json = await res.json();
+      if (!res.ok || !json.success) {
+        setActivationError(json.message || "Please activate your account first");
+        return;
+      }
       if (json.success && data) {
         setData({
           ...data,
@@ -530,6 +536,38 @@ export default function DashboardPage() {
           </div>
         )}
       </div>
+
+      {activationError && (
+        <div className="fixed inset-0 z-[9998] bg-slate-900/30 flex items-center justify-center p-4">
+          <div className="w-full max-w-[340px] rounded-3xl bg-white border border-[#ECEFF4] shadow-[0_14px_40px_rgba(7,25,64,0.18)] p-5 text-center space-y-3.5">
+            <div className="w-12 h-12 rounded-2xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] flex items-center justify-center mx-auto">
+              <AlertCircle className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="text-[15px] font-bold text-[#071940]">{activationError}</h3>
+              <p className="text-xs text-[#64748B] mt-1">
+                Please activate and turn on at least one linked bank or UPI account before running collections.
+              </p>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={() => setActivationError(null)}
+                className="h-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] text-[#303B4D] text-xs font-bold cursor-pointer hover:bg-slate-100 transition"
+              >
+                Close
+              </button>
+              <Link
+                href="/user/accounts"
+                onClick={() => setActivationError(null)}
+                className="h-10 rounded-xl bg-gradient-to-r from-[#071940] to-[#0875D1] text-white text-xs font-bold flex items-center justify-center shadow-sm hover:opacity-95 transition"
+              >
+                My Accounts
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

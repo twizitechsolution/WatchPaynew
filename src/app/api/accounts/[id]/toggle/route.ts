@@ -23,7 +23,7 @@ export async function POST(
 
   if (account.status === "PENDING_ACTIVATION") {
     return NextResponse.json(
-      { success: false, message: "Complete security deposit before running this account" },
+      { success: false, message: "Please activate your account first" },
       { status: 400 }
     );
   }

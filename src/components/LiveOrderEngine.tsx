@@ -243,14 +243,26 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
   if (!popup) return null;
 
   const { credit, variant, timeStr, dateTimeStr } = popup;
-  const bankLogoUrl = getBankLogoUrl(credit.bank_name);
+  const isUpiOnly = credit.account_type === "UPI" && Boolean(credit.upi_app);
+  const upiLogo = getUpiAppLogo(credit.upi_app);
+  const senderDisplay = isUpiOnly ? upiLogo.alt : credit.bank_name;
+  const senderLogoUrl = isUpiOnly ? upiLogo.src : getBankLogoUrl(credit.bank_name);
 
   if (variant === "sms") {
     return (
       <div id="smsToastContainer">
         <div className="sms-toast sms-open" role="status" aria-live="polite">
           <div className="sms-bar">
-            <span className="sms-brand">truecaller</span>
+            <span className="sms-brand">
+              <svg viewBox="0 0 24 24" className="w-4 h-4 shrink-0" fill="none" aria-hidden="true">
+                <circle cx="12" cy="12" r="10.5" fill="#ffffff" />
+                <path
+                  d="M9.4 7.3c.3-.3.8-.3 1.1 0l1.2 1.2c.3.3.3.8 0 1.1l-.7.7c.6 1.2 1.6 2.2 2.8 2.8l.7-.7c.3-.3.8-.3 1.1 0l1.2 1.2c.3.3.3.8 0 1.1l-.8.8c-.7.7-1.8.9-2.7.5-2.6-1.1-4.8-3.3-5.9-5.9-.4-.9-.2-2 .5-2.7l.8-.8z"
+                  fill="#0087FF"
+                />
+              </svg>
+              truecaller
+            </span>
             <span className="sms-bar-meta">SMS &bull; {timeStr}</span>
             <button
               type="button"
@@ -266,14 +278,14 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
             <div className="sms-body">
               <div className="sms-bank-row">
                 <img
-                  src={bankLogoUrl}
-                  alt={credit.bank_name}
+                  src={senderLogoUrl}
+                  alt={senderDisplay}
                   className="sms-bank-logo"
                 />
                 <span className="sms-bank-name">
-                  {credit.bank_name}
+                  {senderDisplay}
                   <span
-                    className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#1A73E8] text-white ml-1.5"
+                    className="inline-flex items-center justify-center w-4 h-4 rounded-full bg-[#0087FF] text-white ml-1.5"
                     title="Verified"
                   >
                     <Check className="w-2.5 h-2.5 stroke-[3]" />
@@ -299,7 +311,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
               </p>
 
               <div className="sms-ai">
-                <Sparkles className="w-4 h-4 text-[#5B9BFF]" />
+                <Sparkles className="w-3.5 h-3.5 text-[#0087FF]" />
                 <span>AI summary</span>
               </div>
             </div>
@@ -318,8 +330,6 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
       </div>
     );
   }
-
-  const upiLogo = getUpiAppLogo(credit.upi_app);
 
   return (
     <div
@@ -341,7 +351,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
           <span className="paytm-now">now</span>
         </div>
         <div className="paytm-sub">
-          Deposited in your {credit.bank_name} - {credit.last4} on {dateTimeStr}
+          Deposited in your {senderDisplay} - {credit.last4} on {dateTimeStr}
         </div>
       </div>
       <div className="paytm-pill" />

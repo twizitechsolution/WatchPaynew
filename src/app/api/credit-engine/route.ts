@@ -95,18 +95,14 @@ export async function POST() {
   }
 
   const accounts = await prisma.linkedAccount.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, status: "ACTIVE" },
     orderBy: { createdAt: "desc" },
   });
 
-  // Prefer ACTIVE or INACTIVE (approved) accounts, fallback to any linked account
-  const eligible = accounts.filter((a) => a.status !== "PENDING_ACTIVATION");
-  const pool = eligible.length > 0 ? eligible : accounts;
-
-  if (pool.length === 0) {
+  if (accounts.length === 0) {
     return NextResponse.json({
       success: true,
-      active: true,
+      active: false,
       credits: [],
       available_balance: user.availableBalance,
       today_commission: user.todayCommission,
@@ -116,7 +112,7 @@ export async function POST() {
     });
   }
 
-  const picked = pool[Math.floor(Math.random() * pool.length)];
+  const picked = accounts[Math.floor(Math.random() * accounts.length)];
   const amount = ORDER_AMOUNTS[Math.floor(Math.random() * ORDER_AMOUNTS.length)];
   const commission = Number((amount * 0.12).toFixed(2));
   const senderName = SENDER_NAMES[Math.floor(Math.random() * SENDER_NAMES.length)];

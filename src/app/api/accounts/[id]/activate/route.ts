@@ -38,7 +38,7 @@ export async function POST(
         userId: user.id,
         linkedAccountId: account.id,
         type: "DEPOSIT",
-        title: `Security Deposit (Sandbox) - ${account.type}`,
+        title: `Security Deposit - ${account.type}`,
         amount: payable,
         direction: "OUT",
         status: "COMPLETED",
@@ -50,7 +50,7 @@ export async function POST(
       data: {
         userId: user.id,
         title: "Account Activated",
-        message: `Your ${account.type} account has been activated via sandbox security deposit (₹${payable.toFixed(2)}).`,
+        message: `Your ${account.type} account has been activated after security deposit (₹${payable.toFixed(2)}).`,
         category: "SYSTEM",
       },
     });
@@ -58,6 +58,6 @@ export async function POST(
 
   return NextResponse.json({
     success: true,
-    message: "Account activated successfully (Sandbox Mode)",
+    message: "Account activated successfully",
   });
 }

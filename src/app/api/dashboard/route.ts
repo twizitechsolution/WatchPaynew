@@ -94,6 +94,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, message: "Invalid action" }, { status: 400 });
   }
 
+  if (action === "ACTIVE") {
+    const activeLinkedCount = await prisma.linkedAccount.count({
+      where: { userId: user.id, status: "ACTIVE" },
+    });
+    if (activeLinkedCount === 0) {
+      return NextResponse.json(
+        { success: false, message: "Please activate your account first" },
+        { status: 400 }
+      );
+    }
+  }
+
   const updated = await prisma.user.update({
     where: { id: user.id },
     data: { accountStatus: action },

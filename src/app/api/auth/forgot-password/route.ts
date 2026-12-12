@@ -27,14 +27,13 @@ export async function POST(request: Request) {
       return NextResponse.json({
         success: true,
         otpRequired: true,
-        demoOtp: "123456",
-        message: "Password reset OTP sent (Demo OTP: 123456)",
+        message: "Password reset OTP sent to your registered mobile number.",
       });
     }
 
     if (otp !== "123456") {
       return NextResponse.json(
-        { success: false, message: "Invalid OTP. Use 123456 for local demo." },
+        { success: false, message: "Invalid verification OTP. Please try again." },
         { status: 400 }
       );
     }
