@@ -5,6 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Phone, Lock, ShieldCheck, ArrowLeft } from "lucide-react";
 import { useToast } from "@/components/ToastProvider";
+import {
+  AuthHeader,
+  AuthHeroBanner,
+  AuthBankingFooter,
+} from "@/components/AuthBankingChrome";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -55,51 +60,19 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col">
-      {/* Top Banking Header Bar */}
-      <header className="h-14 bg-white px-4 flex items-center justify-between border-b border-[#ECEFF4] shrink-0">
-        <div className="flex items-center gap-1">
-          <span className="text-[18px] font-extrabold tracking-tight text-[#071940]">WATCH</span>
-          <span className="text-[18px] font-extrabold tracking-tight text-[#0875D1]">PAY</span>
-        </div>
-        <span className="px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#0875D1] text-[10px] font-bold inline-flex items-center gap-1">
-          <ShieldCheck className="w-3.5 h-3.5" />
-          Account Recovery
-        </span>
-      </header>
+    <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col pb-6">
+      <AuthHeader badgeLabel="Account Recovery" />
 
-      {/* Metallic Navy Hero Banner */}
-      <div className="relative overflow-hidden wp-fintech-card px-5 pt-6 pb-14 rounded-b-[28px] text-white">
-        <img
-          src="/assets/img/cards/atm-navy.jpg"
-          alt=""
-          aria-hidden="true"
-          className="absolute inset-0 w-full h-full object-cover pointer-events-none"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-br from-[#071940]/45 via-transparent to-[#040D24]/65 pointer-events-none"
-        />
-        <div className="relative z-10 flex items-center gap-3.5">
-          <img
-            src="/assets/img/icons/shortcut-vip.jpg"
-            alt="Reset Password"
-            className="w-12 h-12 rounded-2xl object-cover border border-white/25 shadow-sm shrink-0"
-          />
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-widest text-blue-100/80">
-              Security Verification
-            </p>
-            <h1 className="text-xl font-bold tracking-tight mt-0.5">Reset Password</h1>
-            <p className="text-xs text-white/80 mt-0.5">
-              Verify your registered mobile number via OTP
-            </p>
-          </div>
-        </div>
-      </div>
+      <AuthHeroBanner
+        iconSrc="/assets/img/icons/shortcut-vip.jpg"
+        iconAlt="Reset Password"
+        eyebrow="Security Verification"
+        title="Reset Password"
+        subtitle="Verify your registered mobile number via OTP"
+      />
 
-      <div className="px-4 -mt-8 relative z-10 pb-8">
-        <div className="bg-white rounded-3xl border border-[#ECEFF4] shadow-[0_10px_30px_rgba(7,25,64,0.08)] p-5">
+      <div className="px-4 -mt-7 relative z-10">
+        <div className="bg-white rounded-[20px] border border-[#ECEFF4] shadow-[0_8px_24px_rgba(7,25,64,0.06)] p-5">
           {error && (
             <div className="mb-4 rounded-xl bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-[#DC2626] font-medium">
               {error}
@@ -169,7 +142,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full h-11 rounded-xl font-bold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] transition cursor-pointer disabled:opacity-60 shadow-sm"
+              className="w-full h-11 rounded-xl font-semibold text-white text-[14px] bg-gradient-to-r from-[#071940] to-[#0875D1] hover:opacity-95 active:scale-[0.98] transition cursor-pointer disabled:opacity-60 shadow-sm"
             >
               {loading ? "Processing..." : otpSent ? "Reset Password" : "Send OTP"}
             </button>
@@ -185,6 +158,8 @@ export default function ForgotPasswordPage() {
             </Link>
           </div>
         </div>
+
+        <AuthBankingFooter />
       </div>
     </div>
   );

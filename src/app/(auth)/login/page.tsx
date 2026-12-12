@@ -3,8 +3,14 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Phone, Lock, Eye, EyeOff, MessageSquare, X, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { Phone, Lock, Eye, EyeOff, MessageSquare, X } from "lucide-react";
 import { CustomSelect } from "@/components/CustomSelect";
+import {
+  AuthHeader,
+  AuthHeroBanner,
+  AuthSegmentedTabs,
+  AuthBankingFooter,
+} from "@/components/AuthBankingChrome";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -87,53 +93,23 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col justify-between pb-8">
+    <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col justify-between pb-6">
       <div>
-        {/* Crisp White Top Header matching Home Page */}
-        <header className="bg-white border-b border-[#ECEFF4] px-4 py-3 flex items-center justify-between">
-          <div className="flex items-center gap-1.5">
-            <span className="text-[18px] font-black tracking-tight text-[#071940]">WATCH</span>
-            <span className="text-[18px] font-black tracking-tight text-[#0875D1]">PAY</span>
-          </div>
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#0875D1] text-[11px] font-semibold">
-            <ShieldCheck className="w-3.5 h-3.5" />
-            256-Bit SSL
-          </span>
-        </header>
+        <AuthHeader badgeLabel="256-Bit SSL" />
 
-        {/* Metallic Navy Banking Hero Banner */}
-        <div
-          className="px-5 pt-6 pb-12 text-white relative overflow-hidden"
-          style={{
-            backgroundImage:
-              "linear-gradient(135deg, rgba(7,25,64,0.88), rgba(8,117,209,0.78)), url('/assets/img/cards/atm-navy.jpg')",
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
-        >
-          <div className="flex items-center gap-3.5">
-            <img
-              src="/assets/img/icons/shortcut-vip.jpg"
-              alt="WatchPay Secure Vault"
-              className="w-12 h-12 rounded-2xl object-cover shadow-md border border-white/25 shrink-0"
-            />
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-200">
-                Merchant Banking Portal
-              </p>
-              <h1 className="text-[20px] font-bold tracking-tight leading-tight mt-0.5">
-                Welcome Back
-              </h1>
-              <p className="text-[12px] text-blue-100/85 mt-0.5">
-                Sign in to manage linked cards &amp; settlements
-              </p>
-            </div>
-          </div>
-        </div>
+        <AuthHeroBanner
+          iconSrc="/assets/img/icons/shortcut-vip.jpg"
+          iconAlt="WatchPay Secure Vault"
+          eyebrow="Merchant Banking Portal"
+          title="Welcome Back"
+          subtitle="Sign in to manage linked cards & settlements"
+        />
 
         {/* Overlapping White Form Card */}
-        <div className="px-4 -mt-6 relative z-10 space-y-4">
+        <div className="px-4 -mt-7 relative z-10">
           <div className="bg-white rounded-[20px] border border-[#ECEFF4] shadow-[0_8px_24px_rgba(7,25,64,0.06)] p-5">
+            <AuthSegmentedTabs active="login" />
+
             {error && (
               <div className="mb-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[12px] text-[#B91C1C] font-medium">
                 {error}
@@ -206,30 +182,9 @@ export default function LoginPage() {
                 {loading ? "Signing In..." : "Sign In"}
               </button>
             </form>
-
-            <p className="mt-5 text-center text-[12px] text-[#7B8492]">
-              Don&apos;t have an account?{" "}
-              <Link href="/register" className="text-[#0875D1] hover:underline font-semibold">
-                Create Account
-              </Link>
-            </p>
           </div>
 
-          {/* Banking Trust Badges */}
-          <div className="grid grid-cols-3 gap-2.5">
-            <div className="bg-white rounded-xl border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
-              <ShieldCheck className="w-4 h-4 text-[#0875D1] mb-1" />
-              <span className="text-[11px] font-semibold text-[#303B4D]">Encrypted</span>
-            </div>
-            <div className="bg-white rounded-xl border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
-              <CheckCircle2 className="w-4 h-4 text-[#16A34A] mb-1" />
-              <span className="text-[11px] font-semibold text-[#303B4D]">Verified</span>
-            </div>
-            <div className="bg-white rounded-xl border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
-              <Lock className="w-4 h-4 text-[#071940] mb-1" />
-              <span className="text-[11px] font-semibold text-[#303B4D]">24/7 Safe</span>
-            </div>
-          </div>
+          <AuthBankingFooter />
         </div>
       </div>
 
