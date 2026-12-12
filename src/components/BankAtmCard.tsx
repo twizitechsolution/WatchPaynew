@@ -2,10 +2,15 @@
 
 import React from "react";
 import { getOfficialBankLogo, getOfficialUpiLogo } from "@/lib/indianBanks";
+import {
+  getCryptoWalletLogo,
+  getCryptoShortType,
+  isCryptoAccountType,
+} from "@/lib/cryptoWallets";
 
 export interface AtmCardAccount {
   id: number;
-  type: "SAVING" | "CURRENT" | "CORPORATE" | "UPI" | string;
+  type: "SAVING" | "CURRENT" | "CORPORATE" | "UPI" | "USDT_TRC20" | "USDT_BEP20" | string;
   status: "PENDING_ACTIVATION" | "INACTIVE" | "ACTIVE" | string;
   holderName?: string | null;
   bankName?: string | null;
@@ -13,6 +18,9 @@ export interface AtmCardAccount {
   ifscCode?: string | null;
   upiApp?: string | null;
   upiId?: string | null;
+  walletApp?: string | null;
+  walletAddress?: string | null;
+  network?: string | null;
 }
 
 export function getAtmCardLogo(acc: {
@@ -20,7 +28,11 @@ export function getAtmCardLogo(acc: {
   bankName?: string | null;
   ifscCode?: string | null;
   upiApp?: string | null;
+  walletApp?: string | null;
 }): string {
+  if (isCryptoAccountType(acc.type)) {
+    return getCryptoWalletLogo(acc.walletApp);
+  }
   if (acc.type === "UPI") {
     return getOfficialUpiLogo(acc.upiApp);
   }
@@ -47,8 +59,13 @@ export function BankAtmCard({
   const isActive = account.status === "ACTIVE";
   const isPending = account.status === "PENDING_ACTIVATION";
   const isUpi = account.type === "UPI";
+  const isCrypto = isCryptoAccountType(account.type);
   const bgImg = isActive ? "/assets/img/cards/atm-navy.jpg" : "/assets/img/cards/atm-obsidian.jpg";
-  const title = isUpi ? account.upiApp || "UPI Account" : account.bankName || "Bank Account";
+  const title = isCrypto
+    ? account.walletApp || "USDT Wallet"
+    : isUpi
+      ? account.upiApp || "UPI Account"
+      : account.bankName || "Bank Account";
   const holder = (account.holderName || fallbackHolder).toUpperCase();
 
   return (
@@ -88,7 +105,11 @@ export function BankAtmCard({
               {title}
             </p>
             <p className="text-[9px] font-semibold tracking-widest uppercase text-white/70">
-              {isUpi ? "Verified UPI Linked" : `${account.type} Bank Card`}
+              {isCrypto
+                ? getCryptoShortType(account.type)
+                : isUpi
+                  ? "Verified UPI Linked"
+                  : `${account.type} Bank Card`}
             </p>
           </div>
         </div>
@@ -159,7 +180,11 @@ export function BankAtmCard({
         </div>
 
         <p className="font-mono text-[15px] sm:text-base font-bold tracking-[0.14em] text-white drop-shadow-xs truncate">
-          {isUpi ? account.upiId || "verified@upi" : formatCardDigits(account.accountNumber)}
+          {isCrypto
+            ? formatCardDigits(account.walletAddress)
+            : isUpi
+              ? account.upiId || "verified@upi"
+              : formatCardDigits(account.accountNumber)}
         </p>
       </div>
 
@@ -167,23 +192,29 @@ export function BankAtmCard({
       <div className="relative z-10 flex items-end justify-between gap-2 pt-2 border-t border-white/15">
         <div className="min-w-0">
           <p className="text-[8px] font-semibold uppercase tracking-widest text-white/65">
-            Account Holder
+            {isCrypto ? "Wallet App" : "Account Holder"}
           </p>
-          <p className="text-[11px] font-bold tracking-wide truncate mt-0.5">{holder}</p>
+          <p className="text-[11px] font-bold tracking-wide truncate mt-0.5">
+            {isCrypto ? (account.walletApp || "USDT WALLET").toUpperCase() : holder}
+          </p>
         </div>
 
         <div className="text-right shrink-0">
           <p className="text-[8px] font-semibold uppercase tracking-widest text-white/65">
-            {account.ifscCode ? "IFSC Code" : "Channel"}
+            {isCrypto ? "Network" : account.ifscCode ? "IFSC Code" : "Channel"}
           </p>
           <p className="text-[11px] font-bold font-mono tracking-wider mt-0.5">
-            {account.ifscCode || (isUpi ? account.upiApp || "UPI" : account.type)}
+            {isCrypto
+              ? account.type === "USDT_TRC20"
+                ? "TRC20"
+                : "BEP20"
+              : account.ifscCode || (isUpi ? account.upiApp || "UPI" : account.type)}
           </p>
         </div>
 
         <div className="shrink-0 pl-1">
           <span className="inline-block px-2 py-0.5 rounded bg-white/15 border border-white/20 text-[9px] font-extrabold italic tracking-wider uppercase">
-            {isUpi ? "UPI" : "Bank"}
+            {isCrypto ? "USDT" : isUpi ? "UPI" : "Bank"}
           </span>
         </div>
       </div>

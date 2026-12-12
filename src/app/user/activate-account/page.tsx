@@ -14,6 +14,9 @@ interface AccountInfo {
   upiId: string | null;
   bankName: string | null;
   accountNumber: string | null;
+  walletApp?: string | null;
+  walletAddress?: string | null;
+  network?: string | null;
   securityDepositAmount: number;
 }
 
@@ -130,6 +133,26 @@ function ActivateAccountContent() {
               <div className="flex justify-between items-center">
                 <span className="text-[#7B8492]">Bank Name</span>
                 <span className="font-bold text-[#303B4D]">{account.bankName}</span>
+              </div>
+            )}
+            {account.walletApp && (
+              <div className="flex justify-between items-center">
+                <span className="text-[#7B8492]">Wallet App</span>
+                <span className="font-bold text-[#303B4D]">{account.walletApp}</span>
+              </div>
+            )}
+            {account.network && (
+              <div className="flex justify-between items-center">
+                <span className="text-[#7B8492]">Network</span>
+                <span className="font-bold text-[#303B4D]">{account.network}</span>
+              </div>
+            )}
+            {account.walletAddress && (
+              <div className="flex justify-between items-center gap-3">
+                <span className="text-[#7B8492] shrink-0">Wallet Address</span>
+                <span className="font-bold text-[#303B4D] font-mono text-[11px] break-all text-right">
+                  {account.walletAddress}
+                </span>
               </div>
             )}
             <div className="flex justify-between items-center">

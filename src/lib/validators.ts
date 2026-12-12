@@ -30,7 +30,7 @@ export const forgotPasswordSchema = z.object({
 
 export const createAccountSchema = z
   .object({
-    type: z.enum(["SAVING", "CURRENT", "CORPORATE", "UPI"]),
+    type: z.enum(["SAVING", "CURRENT", "CORPORATE", "UPI", "USDT_TRC20", "USDT_BEP20"]),
     holderName: z.string().trim().optional(),
     bankName: z.string().trim().optional(),
     accountNumber: z.string().trim().optional(),
@@ -43,6 +43,9 @@ export const createAccountSchema = z
       .regex(/^\d{10}$/, "Registered mobile must be 10 digits"),
     upiApp: z.string().trim().optional(),
     upiId: z.string().trim().optional(),
+    walletApp: z.string().trim().optional(),
+    walletAddress: z.string().trim().optional(),
+    walletQrUrl: z.string().trim().optional(),
     accountPin: z
       .string()
       .trim()
@@ -55,6 +58,28 @@ export const createAccountSchema = z
           code: z.ZodIssueCode.custom,
           path: ["upiId"],
           message: "Please enter a valid UPI ID (e.g. name@upi)",
+        });
+      }
+    } else if (data.type === "USDT_TRC20") {
+      if (!data.walletApp) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["walletApp"], message: "Wallet App Name is required" });
+      }
+      if (!data.walletAddress || !/^T[A-Za-z0-9]{25,40}$/.test(data.walletAddress)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["walletAddress"],
+          message: "TRC20 wallet address must start with 'T' (34 characters)",
+        });
+      }
+    } else if (data.type === "USDT_BEP20") {
+      if (!data.walletApp) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["walletApp"], message: "Wallet App Name is required" });
+      }
+      if (!data.walletAddress || !/^0x[a-fA-F0-9]{40}$/.test(data.walletAddress)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["walletAddress"],
+          message: "BEP20 wallet address must start with '0x' (42 characters)",
         });
       }
     } else {

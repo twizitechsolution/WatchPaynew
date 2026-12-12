@@ -55,7 +55,7 @@ model LinkedAccount {
   id                    Int           @id @default(autoincrement())
   userId                Int
   user                  User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  type                  String        // SAVING | CURRENT | CORPORATE | UPI
+  type                  String        // SAVING | CURRENT | CORPORATE | UPI | USDT_TRC20 | USDT_BEP20
   status                String        @default("PENDING_ACTIVATION") // PENDING_ACTIVATION | INACTIVE | ACTIVE
   holderName            String?
   bankName              String?
@@ -65,6 +65,10 @@ model LinkedAccount {
   registeredMobile      String
   upiApp                String?
   upiId                 String?
+  walletApp             String?
+  walletAddress         String?
+  walletQrUrl           String?
+  network               String?
   accountPinHash        String
   securityDepositAmount Float         @default(2000)
   createdAt             DateTime      @default(now())
@@ -188,4 +192,10 @@ model SmsForwarderConfig {
   hideRecent          Boolean  @default(false)
   cactusKeepAlive     Boolean  @default(false)
   updatedAt           DateTime @updatedAt
+}
+
+model SystemSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
 }

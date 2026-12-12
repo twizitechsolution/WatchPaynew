@@ -3,10 +3,17 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { getOfficialBankLogo, getOfficialUpiLogo } from "@/lib/indianBanks";
+import { getCryptoWalletLogo } from "@/lib/cryptoWallets";
 
 export interface LiveCreditItem {
   account_id: number;
   account_type: string;
+  is_crypto?: boolean;
+  usdt_amount?: number;
+  usdt_rate?: number;
+  wallet_app?: string | null;
+  wallet_address?: string | null;
+  network?: string | null;
   bank_name: string;
   account_number: string | null;
   last4: string;
@@ -163,6 +170,23 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
         .toLowerCase();
       const dateTimeStr = `${dateStr} at ${padTime}`;
 
+      if (credit.is_crypto) {
+        // Crypto order: show Wallet App USDT receipt notification immediately + play sound
+        setPopup({
+          id: Date.now(),
+          variant: "paytm",
+          credit,
+          timeStr,
+          dateTimeStr,
+        });
+        playSound("paytm");
+        hideTimerRef.current = setTimeout(() => {
+          if (sequenceVersionRef.current !== seqId) return;
+          setPopup(null);
+        }, 3200);
+        return;
+      }
+
       // 1. Show Truecaller Bank SMS Notification + play Truecaller SMS sound
       setPopup({
         id: Date.now(),
@@ -223,11 +247,21 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
   if (!popup) return null;
 
   const { credit, variant, timeStr, dateTimeStr } = popup;
-  const isUpiOnly = credit.account_type === "UPI" && Boolean(credit.upi_app);
+  const isCrypto = Boolean(credit.is_crypto);
+  const isUpiOnly = !isCrypto && credit.account_type === "UPI" && Boolean(credit.upi_app);
   const upiDisplayName = formatUpiDisplayName(credit.upi_app);
   const upiLogoUrl = getOfficialUpiLogo(credit.upi_app);
-  const senderDisplay = isUpiOnly ? upiDisplayName : credit.bank_name;
-  const senderLogoUrl = isUpiOnly ? upiLogoUrl : getOfficialBankLogo(credit.bank_name);
+  const cryptoLogoUrl = getCryptoWalletLogo(credit.wallet_app);
+  const senderDisplay = isCrypto
+    ? credit.wallet_app || "USDT Wallet"
+    : isUpiOnly
+      ? upiDisplayName
+      : credit.bank_name;
+  const senderLogoUrl = isCrypto
+    ? cryptoLogoUrl
+    : isUpiOnly
+      ? upiLogoUrl
+      : getOfficialBankLogo(credit.bank_name);
 
   if (variant === "sms") {
     return (
@@ -325,19 +359,23 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
       className="paytm-toast paytm-open"
     >
       <div className="paytm-icon">
-        <img src={isUpiOnly ? upiLogoUrl : senderLogoUrl} alt={senderDisplay} />
+        <img src={isCrypto ? cryptoLogoUrl : isUpiOnly ? upiLogoUrl : senderLogoUrl} alt={senderDisplay} />
       </div>
       <div className="paytm-copy">
         <div className="paytm-title-row">
           <div className="paytm-title">
             <span className="paytm-title-text">
-              Received ₹{credit.amount.toLocaleString("en-IN")} from {credit.sender_name}
+              {isCrypto
+                ? `${senderDisplay}: Received $${credit.usdt_amount ?? 0}`
+                : `Received ₹${credit.amount.toLocaleString("en-IN")} from ${credit.sender_name}`}
             </span>
           </div>
           <span className="paytm-now">now</span>
         </div>
         <div className="paytm-sub">
-          Deposited in your {senderDisplay} - {credit.last4} on {dateTimeStr}
+          {isCrypto
+            ? `Deposited in your ${senderDisplay} ••••${credit.last4} on ${dateTimeStr}`
+            : `Deposited in your ${senderDisplay} - ${credit.last4} on ${dateTimeStr}`}
         </div>
       </div>
       <div className="paytm-pill" />

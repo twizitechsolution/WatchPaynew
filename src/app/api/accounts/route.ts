@@ -25,6 +25,10 @@ export async function GET() {
       registeredMobile: true,
       upiApp: true,
       upiId: true,
+      walletApp: true,
+      walletAddress: true,
+      walletQrUrl: true,
+      network: true,
       securityDepositAmount: true,
       createdAt: true,
     },
@@ -60,6 +64,9 @@ export async function POST(request: Request) {
 
     const d = parsed.data;
     const pinHash = await bcrypt.hash(d.accountPin, 10);
+    const isCrypto = d.type === "USDT_TRC20" || d.type === "USDT_BEP20";
+    const networkLabel =
+      d.type === "USDT_TRC20" ? "TRON (TRC20)" : d.type === "USDT_BEP20" ? "BSC (BEP20)" : null;
 
     const account = await prisma.linkedAccount.create({
       data: {
@@ -74,8 +81,12 @@ export async function POST(request: Request) {
         registeredMobile: d.registeredMobile,
         upiApp: d.upiApp || null,
         upiId: d.upiId || null,
+        walletApp: isCrypto ? d.walletApp || null : null,
+        walletAddress: isCrypto ? d.walletAddress || null : null,
+        walletQrUrl: isCrypto ? d.walletQrUrl || null : null,
+        network: networkLabel,
         accountPinHash: pinHash,
-        securityDepositAmount: 2000,
+        securityDepositAmount: isCrypto ? 15000 : 2000,
       },
     });
 

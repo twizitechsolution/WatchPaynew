@@ -298,6 +298,12 @@ async function main() {
     ],
   });
 
+  await prisma.systemSetting.upsert({
+    where: { key: "USDT_INR_RATE" },
+    update: { value: "100" },
+    create: { key: "USDT_INR_RATE", value: "100" },
+  });
+
   console.log("WatchPay seed completed successfully.");
 }
 

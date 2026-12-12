@@ -11,17 +11,22 @@ import {
   CheckCircle2,
   ChevronDown,
   X,
+  Coins,
+  Upload,
 } from "lucide-react";
 import { OFFICIAL_UPI_APPS, getOfficialBankLogo } from "@/lib/indianBanks";
+import { CRYPTO_WALLET_APPS, isCryptoAccountType, getCryptoNetworkLabel } from "@/lib/cryptoWallets";
 import { BankSelectorModal } from "@/components/BankSelectorModal";
 
-type AccountType = "SAVING" | "CURRENT" | "CORPORATE" | "UPI";
+type AccountType = "SAVING" | "CURRENT" | "CORPORATE" | "UPI" | "USDT_TRC20" | "USDT_BEP20";
 
 const TYPES: { id: AccountType; label: string; desc: string; icon: React.ComponentType<{ className?: string }> }[] = [
   { id: "SAVING", label: "Savings Account", desc: "Personal savings bank account", icon: Landmark },
   { id: "CURRENT", label: "Current Account", desc: "Business current account", icon: Building2 },
   { id: "CORPORATE", label: "Corporate Account", desc: "Enterprise bank account", icon: Briefcase },
   { id: "UPI", label: "UPI ID", desc: "Verified UPI handle", icon: Smartphone },
+  { id: "USDT_TRC20", label: "USDT TRC20", desc: "TRON (TRC20) wallet", icon: Coins },
+  { id: "USDT_BEP20", label: "USDT BEP20", desc: "BSC (BEP20) wallet", icon: Coins },
 ];
 
 export default function AddAccountPage() {
@@ -39,6 +44,9 @@ export default function AddAccountPage() {
   const [registeredMobile, setRegisteredMobile] = useState("");
   const [upiId, setUpiId] = useState("");
   const [upiApp, setUpiApp] = useState("");
+  const [walletApp, setWalletApp] = useState("");
+  const [walletAddress, setWalletAddress] = useState("");
+  const [walletQrUrl, setWalletQrUrl] = useState("");
   const [accountPin, setAccountPin] = useState("");
 
   const [upiModalOpen, setUpiModalOpen] = useState(false);
@@ -68,6 +76,24 @@ export default function AddAccountPage() {
         setError("Please enter a valid UPI ID (e.g. name@upi).");
         return;
       }
+    } else if (selectedType === "USDT_TRC20") {
+      if (!walletApp.trim()) {
+        setError("Please enter or select your Wallet App Name.");
+        return;
+      }
+      if (!/^T[A-Za-z0-9]{25,40}$/.test(walletAddress.trim())) {
+        setError("TRON (TRC-20) address must start with 'T' (34 characters).");
+        return;
+      }
+    } else if (selectedType === "USDT_BEP20") {
+      if (!walletApp.trim()) {
+        setError("Please enter or select your Wallet App Name.");
+        return;
+      }
+      if (!/^0x[a-fA-F0-9]{40}$/.test(walletAddress.trim())) {
+        setError("BSC (BEP-20) address must start with '0x' (42 characters).");
+        return;
+      }
     } else {
       if (!bankName.trim()) {
         setError("Please select your bank.");
@@ -90,25 +116,46 @@ export default function AddAccountPage() {
     setStep(3);
   }
 
+  function handleQrUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 5 * 1024 * 1024) {
+      setError("QR Code image must be under 5 MB.");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === "string") {
+        setWalletQrUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  }
+
   async function handleFinalSubmit() {
     if (!selectedType) return;
     setSubmitting(true);
     setError("");
+    const isCrypto = isCryptoAccountType(selectedType);
+    const isBank = selectedType !== "UPI" && !isCrypto;
     try {
       const res = await fetch("/api/accounts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: selectedType,
-          holderName: selectedType === "UPI" ? undefined : holderName.trim(),
-          bankName: selectedType === "UPI" ? undefined : bankName.trim(),
-          accountNumber: selectedType === "UPI" ? undefined : accountNumber.trim(),
-          confirmAccountNumber: selectedType === "UPI" ? undefined : confirmAccountNumber.trim(),
-          ifscCode: selectedType === "UPI" ? undefined : ifscCode.trim().toUpperCase(),
-          branchName: selectedType === "UPI" ? undefined : branchName.trim(),
+          holderName: isBank ? holderName.trim() : undefined,
+          bankName: isBank ? bankName.trim() : undefined,
+          accountNumber: isBank ? accountNumber.trim() : undefined,
+          confirmAccountNumber: isBank ? confirmAccountNumber.trim() : undefined,
+          ifscCode: isBank ? ifscCode.trim().toUpperCase() : undefined,
+          branchName: isBank ? branchName.trim() : undefined,
           registeredMobile: registeredMobile.trim(),
           upiApp: selectedType === "UPI" ? upiApp : undefined,
-          upiId: upiId.trim() || undefined,
+          upiId: selectedType === "UPI" ? upiId.trim() : undefined,
+          walletApp: isCrypto ? walletApp.trim() : undefined,
+          walletAddress: isCrypto ? walletAddress.trim() : undefined,
+          walletQrUrl: isCrypto && walletQrUrl ? walletQrUrl : undefined,
           accountPin: accountPin.trim(),
         }),
       });
@@ -135,6 +182,8 @@ export default function AddAccountPage() {
     CURRENT: "bg-[#F4ECFF] text-[#8B5CF6]",
     CORPORATE: "bg-[#FFF2E7] text-[#F97316]",
     UPI: "bg-[#EAF9F0] text-[#16A34A]",
+    USDT_TRC20: "bg-[#E6F7F1] text-[#0F9F76]",
+    USDT_BEP20: "bg-[#FFF7E6] text-[#D97706]",
   };
 
   return (
@@ -229,7 +278,11 @@ export default function AddAccountPage() {
           <div className="flex items-center justify-between pb-2.5 border-b border-[#ECEFF4]">
             <div>
               <h2 className="text-sm font-bold text-[#303B4D]">
-                {selectedType === "UPI" ? "UPI Account Details" : "Bank Account Details"}
+                {selectedType === "UPI"
+                  ? "UPI Account Details"
+                  : isCryptoAccountType(selectedType)
+                    ? `Enter ${selectedType === "USDT_TRC20" ? "USDT TRC20" : "USDT BEP20"} Wallet Details`
+                    : "Bank Account Details"}
               </h2>
               <p className="text-[11px] text-[#7B8492]">Step 2 of 4 &middot; Enter verified details</p>
             </div>
@@ -281,6 +334,96 @@ export default function AddAccountPage() {
                   required
                   className={inputCls}
                 />
+              </div>
+            </div>
+          ) : isCryptoAccountType(selectedType) ? (
+            <div className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                  Wallet App Name *
+                </label>
+                <input
+                  type="text"
+                  value={walletApp}
+                  onChange={(e) => setWalletApp(e.target.value)}
+                  placeholder="e.g. Binance, Trust Wallet, OKX, MetaMask"
+                  required
+                  className={inputCls}
+                />
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {CRYPTO_WALLET_APPS.map((w) => {
+                    const active = walletApp.toLowerCase() === w.name.toLowerCase();
+                    return (
+                      <button
+                        key={w.name}
+                        type="button"
+                        onClick={() => setWalletApp(w.name)}
+                        className={`px-2.5 py-1.5 rounded-xl border text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer transition ${
+                          active
+                            ? "bg-[#EAF3FF] border-[#0875D1] text-[#0875D1]"
+                            : "bg-[#F8FAFC] border-[#ECEFF4] text-[#303B4D] hover:bg-slate-100"
+                        }`}
+                      >
+                        <img src={w.logo} alt={w.name} className="w-4 h-4 rounded object-contain" />
+                        {w.name}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                  {selectedType === "USDT_TRC20"
+                    ? "USDT TRC20 Wallet Address *"
+                    : "USDT BEP20 Wallet Address *"}
+                </label>
+                <input
+                  type="text"
+                  value={walletAddress}
+                  onChange={(e) => setWalletAddress(e.target.value.trim())}
+                  placeholder={selectedType === "USDT_TRC20" ? "T..." : "0x..."}
+                  required
+                  className={`${inputCls} font-mono text-xs`}
+                />
+                <p className="text-[11px] text-[#7B8492] mt-1">
+                  {selectedType === "USDT_TRC20"
+                    ? "TRON (TRC-20) address starting with 'T' (34 characters)"
+                    : "BSC (BEP-20) address starting with '0x' (42 characters)"}
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                  Wallet QR Code Image
+                </label>
+                <label className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[#CBD5E1] bg-[#F8FAFC] hover:bg-[#EAF3FF]/40 p-4 cursor-pointer transition text-center">
+                  {walletQrUrl ? (
+                    <div className="flex items-center gap-3">
+                      <img
+                        src={walletQrUrl}
+                        alt="Wallet QR"
+                        className="w-16 h-16 rounded-xl object-cover border border-[#ECEFF4]"
+                      />
+                      <div className="text-left">
+                        <p className="text-xs font-bold text-[#0875D1]">QR Code Uploaded</p>
+                        <p className="text-[11px] text-[#7B8492]">Tap to replace image</p>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <Upload className="w-5 h-5 text-[#0875D1] mb-1.5" />
+                      <p className="text-xs font-bold text-[#303B4D]">Upload Wallet QR Code Image</p>
+                      <p className="text-[11px] text-[#7B8492] mt-0.5">JPG, PNG, or WebP (max 5 MB)</p>
+                    </>
+                  )}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={handleQrUpload}
+                    className="hidden"
+                  />
+                </label>
               </div>
             </div>
           ) : (
@@ -471,6 +614,33 @@ export default function AddAccountPage() {
                   <span className="text-[#7B8492]">UPI ID</span>
                   <strong className="text-[#303B4D] font-mono">{upiId}</strong>
                 </div>
+              </>
+            ) : isCryptoAccountType(selectedType) ? (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">Wallet App Name</span>
+                  <strong className="text-[#303B4D]">{walletApp}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">Network</span>
+                  <strong className="text-[#303B4D]">{getCryptoNetworkLabel(selectedType)}</strong>
+                </div>
+                <div className="flex justify-between gap-3">
+                  <span className="text-[#7B8492] shrink-0">Wallet Address</span>
+                  <strong className="text-[#303B4D] font-mono break-all text-right">
+                    {walletAddress}
+                  </strong>
+                </div>
+                {walletQrUrl && (
+                  <div className="flex justify-between items-center pt-1">
+                    <span className="text-[#7B8492]">Wallet QR Code</span>
+                    <img
+                      src={walletQrUrl}
+                      alt="Wallet QR Code"
+                      className="w-14 h-14 rounded-lg object-cover border border-[#ECEFF4]"
+                    />
+                  </div>
+                )}
               </>
             ) : (
               <>

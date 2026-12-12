@@ -93,6 +93,9 @@ export default function AdminDashboardPage() {
   const [message, setMessage] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [buttonText, setButtonText] = useState("Confirm & Next");
+  const [usdtRate, setUsdtRate] = useState("100");
+  const [savingRate, setSavingRate] = useState(false);
+  const [rateMsg, setRateMsg] = useState("");
   const [savingPopup, setSavingPopup] = useState(false);
 
   async function loadAll() {
@@ -106,6 +109,13 @@ export default function AdminDashboardPage() {
       if (json.success) {
         setData(json);
       }
+      const settingsRes = await fetch("/api/admin/settings", { cache: "no-store" });
+      if (settingsRes.ok) {
+        const settingsJson = await settingsRes.json();
+        if (settingsJson.success && settingsJson.usdtRate) {
+          setUsdtRate(String(settingsJson.usdtRate));
+        }
+      }
     } finally {
       setLoading(false);
     }
@@ -115,6 +125,27 @@ export default function AdminDashboardPage() {
     loadAll();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function handleSaveUsdtRate(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingRate(true);
+    setRateMsg("");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ usdtRate: Number(usdtRate) }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setRateMsg(`Saved: 1 USDT = ₹${json.usdtRate}`);
+      } else {
+        setRateMsg(json.message || "Failed to update rate");
+      }
+    } finally {
+      setSavingRate(false);
+    }
+  }
 
   async function handleLogout() {
     await fetch("/api/auth/logout", { method: "POST" });
@@ -315,6 +346,45 @@ export default function AdminDashboardPage() {
                 </p>
               </div>
             </div>
+
+            {/* USDT to INR Exchange Rate Configuration */}
+            <form
+              onSubmit={handleSaveUsdtRate}
+              className="bg-white rounded-2xl border border-[#ECEFF4] p-5 flex flex-col sm:flex-row sm:items-end justify-between gap-4"
+            >
+              <div>
+                <h2 className="text-sm font-bold text-[#092D70]">USDT to INR Conversion Rate</h2>
+                <p className="text-xs text-[#7B8492] mt-0.5">
+                  All USDT TRC20 &amp; BEP20 orders and 12% commissions are calculated in INR using this rate.
+                </p>
+              </div>
+              <div className="flex items-end gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                    1 USDT = INR (₹)
+                  </label>
+                  <input
+                    type="number"
+                    min="1"
+                    step="0.01"
+                    required
+                    value={usdtRate}
+                    onChange={(e) => setUsdtRate(e.target.value)}
+                    className="w-32 h-10 px-3 rounded-xl border border-[#ECEFF4] text-sm font-bold text-[#092D70] focus:outline-none focus:border-[#0875D1]"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={savingRate}
+                  className="h-10 px-4 rounded-xl bg-[#092D70] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60"
+                >
+                  {savingRate ? "Saving..." : "Update Rate"}
+                </button>
+              </div>
+              {rateMsg && (
+                <p className="text-xs font-semibold text-[#16A34A]">{rateMsg}</p>
+              )}
+            </form>
           </div>
         )}
 

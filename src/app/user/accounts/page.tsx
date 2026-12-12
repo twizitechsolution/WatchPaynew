@@ -18,7 +18,7 @@ import { BankAtmCard } from "@/components/BankAtmCard";
 
 interface LinkedAccount {
   id: number;
-  type: "SAVING" | "CURRENT" | "CORPORATE" | "UPI";
+  type: "SAVING" | "CURRENT" | "CORPORATE" | "UPI" | "USDT_TRC20" | "USDT_BEP20";
   status: "PENDING_ACTIVATION" | "INACTIVE" | "ACTIVE";
   holderName: string | null;
   bankName: string | null;
@@ -28,6 +28,10 @@ interface LinkedAccount {
   registeredMobile: string;
   upiApp: string | null;
   upiId: string | null;
+  walletApp?: string | null;
+  walletAddress?: string | null;
+  walletQrUrl?: string | null;
+  network?: string | null;
 }
 
 export default function MyAccountsPage() {
@@ -252,6 +256,36 @@ export default function MyAccountsPage() {
                   <div className="flex justify-between py-1.5 border-b border-[#ECEFF4]">
                     <span className="text-[#7B8492]">UPI ID</span>
                     <span className="font-semibold text-[#303B4D]">{modalAccount.upiId}</span>
+                  </div>
+                )}
+                {modalAccount.walletApp && (
+                  <div className="flex justify-between py-1.5 border-b border-[#ECEFF4]">
+                    <span className="text-[#7B8492]">Wallet App</span>
+                    <span className="font-semibold text-[#303B4D]">{modalAccount.walletApp}</span>
+                  </div>
+                )}
+                {modalAccount.network && (
+                  <div className="flex justify-between py-1.5 border-b border-[#ECEFF4]">
+                    <span className="text-[#7B8492]">Network</span>
+                    <span className="font-semibold text-[#303B4D]">{modalAccount.network}</span>
+                  </div>
+                )}
+                {modalAccount.walletAddress && (
+                  <div className="flex justify-between gap-3 py-1.5 border-b border-[#ECEFF4]">
+                    <span className="text-[#7B8492] shrink-0">Wallet Address</span>
+                    <span className="font-mono font-semibold text-[#303B4D] text-xs break-all text-right">
+                      {modalAccount.walletAddress}
+                    </span>
+                  </div>
+                )}
+                {modalAccount.walletQrUrl && (
+                  <div className="flex justify-between items-center py-1.5 border-b border-[#ECEFF4]">
+                    <span className="text-[#7B8492]">Wallet QR</span>
+                    <img
+                      src={modalAccount.walletQrUrl}
+                      alt="Wallet QR Code"
+                      className="w-16 h-16 rounded-lg object-cover border border-[#ECEFF4]"
+                    />
                   </div>
                 )}
 

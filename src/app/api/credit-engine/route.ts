@@ -113,20 +113,51 @@ export async function POST() {
   }
 
   const picked = accounts[Math.floor(Math.random() * accounts.length)];
-  const amount = ORDER_AMOUNTS[Math.floor(Math.random() * ORDER_AMOUNTS.length)];
+  const isCrypto = picked.type === "USDT_TRC20" || picked.type === "USDT_BEP20";
+
+  let usdtRate = 100;
+  if (isCrypto) {
+    const rateRow = await prisma.systemSetting.findUnique({
+      where: { key: "USDT_INR_RATE" },
+    });
+    const parsedRate = rateRow ? Number(rateRow.value) : 100;
+    if (Number.isFinite(parsedRate) && parsedRate > 0) {
+      usdtRate = parsedRate;
+    }
+  }
+
+  const CRYPTO_AMOUNTS = [10, 12, 14, 18, 20, 24, 26, 30, 35, 50];
+  const usdtAmount = isCrypto
+    ? CRYPTO_AMOUNTS[Math.floor(Math.random() * CRYPTO_AMOUNTS.length)]
+    : 0;
+  const amount = isCrypto
+    ? Number((usdtAmount * usdtRate).toFixed(2))
+    : ORDER_AMOUNTS[Math.floor(Math.random() * ORDER_AMOUNTS.length)];
   const commission = Number((amount * 0.12).toFixed(2));
   const senderName = SENDER_NAMES[Math.floor(Math.random() * SENDER_NAMES.length)];
 
-  const accTypeLabel =
-    picked.type === "UPI"
+  const accTypeLabel = isCrypto
+    ? picked.type === "USDT_TRC20"
+      ? "USDT TRC20"
+      : "USDT BEP20"
+    : picked.type === "UPI"
       ? "UPI"
       : picked.type.charAt(0) + picked.type.slice(1).toLowerCase();
 
-  const bankDisplay = resolveBankName(picked.bankName, picked.ifscCode, picked.type);
+  const bankDisplay = isCrypto
+    ? picked.walletApp || "USDT Wallet"
+    : resolveBankName(picked.bankName, picked.ifscCode, picked.type);
 
-  const last4 = picked.accountNumber
-    ? picked.accountNumber.slice(-4)
-    : picked.upiId || "0000";
+  const last4 = isCrypto
+    ? (picked.walletAddress || "0000").slice(-4)
+    : picked.accountNumber
+      ? picked.accountNumber.slice(-4)
+      : picked.upiId || "0000";
+
+  const txTitle = isCrypto ? `Credit - ${accTypeLabel} ($${usdtAmount})` : `Credit - ${accTypeLabel}`;
+  const notifMessage = isCrypto
+    ? `₹${commission.toLocaleString("en-IN")} commission credited from $${usdtAmount} ${accTypeLabel} (Rate: ₹${usdtRate}/USDT)`
+    : `₹${commission.toLocaleString("en-IN")} commission credited from ${accTypeLabel} (Volume: ₹${amount.toLocaleString("en-IN")})`;
 
   const result = await prisma.$transaction(async (tx) => {
     const updatedUser = await tx.user.update({
@@ -144,7 +175,7 @@ export async function POST() {
         userId: user.id,
         linkedAccountId: picked.id,
         type: "CREDIT",
-        title: `Credit - ${accTypeLabel}`,
+        title: txTitle,
         amount: commission,
         direction: "IN",
         status: "COMPLETED",
@@ -156,7 +187,7 @@ export async function POST() {
       data: {
         userId: user.id,
         title: "Commission Credited",
-        message: `₹${commission.toLocaleString("en-IN")} commission credited from ${accTypeLabel} (Volume: ₹${amount.toLocaleString("en-IN")})`,
+        message: notifMessage,
         category: "COMMISSION",
         isRead: false,
       },
@@ -181,7 +212,13 @@ export async function POST() {
     credits: [
       {
         account_id: picked.id,
-        account_type: accTypeLabel,
+        account_type: picked.type,
+        is_crypto: isCrypto,
+        usdt_amount: usdtAmount,
+        usdt_rate: usdtRate,
+        wallet_app: picked.walletApp,
+        wallet_address: picked.walletAddress,
+        network: picked.network,
         bank_name: bankDisplay,
         account_number: picked.accountNumber,
         last4,
