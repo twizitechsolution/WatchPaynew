@@ -56,7 +56,6 @@ function ActivateAccountContent() {
         showToast(data.message || "Activation failed", "error");
         return;
       }
-      showToast(data.message, "success");
       router.push("/user/accounts");
     } finally {
       setSubmitting(false);
@@ -97,63 +96,77 @@ function ActivateAccountContent() {
         </div>
       </div>
 
-      <div className="wp-card p-5 space-y-4">
-        <div className="flex items-center gap-3 pb-4 border-b border-[#E2E8F0]">
-          <div className="w-10 h-10 rounded-lg bg-[#EFF6FF] text-[#1D4ED8] flex items-center justify-center">
-            <ShieldCheck className="w-5 h-5" />
+      <div className="bg-white rounded-3xl border border-[#ECEFF4] shadow-[0_6px_22px_rgba(7,25,64,0.06)] overflow-hidden">
+        <div className="px-5 py-4 bg-[#F5F6FA] border-b border-[#ECEFF4] flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#EAF3FF] text-[#0875D1] flex items-center justify-center shrink-0">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-[#071940]">Payment Summary</h2>
+              <p className="text-[11px] text-[#7B8492]">Official Payment Gateway</p>
+            </div>
           </div>
-          <div>
-            <h2 className="text-sm font-semibold text-[#0F172A]">Payment Summary</h2>
-            <p className="text-xs text-[#64748B]">Official Payment Gateway</p>
-          </div>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#EAF9F0] text-[#16A34A] text-[10px] font-bold">
+            256-Bit SSL
+          </span>
         </div>
 
-        <div className="space-y-3 text-sm">
-          <div className="flex justify-between">
-            <span className="text-[#64748B]">Account Type</span>
-            <span className="font-medium text-[#0F172A]">{account.type}</span>
-          </div>
-          {account.upiId && (
-            <div className="flex justify-between">
-              <span className="text-[#64748B]">UPI ID</span>
-              <span className="font-medium text-[#0F172A]">{account.upiId}</span>
+        <div className="p-5 space-y-4">
+          <div className="p-4 rounded-2xl bg-[#F5F6FA] border border-[#ECEFF4] space-y-2.5 text-xs">
+            <div className="flex justify-between items-center">
+              <span className="text-[#7B8492]">Account Type</span>
+              <span className="font-bold text-[#303B4D] px-2 py-0.5 rounded-md bg-white border border-[#ECEFF4]">
+                {account.type}
+              </span>
             </div>
-          )}
-          {account.bankName && (
-            <div className="flex justify-between">
-              <span className="text-[#64748B]">Bank Name</span>
-              <span className="font-medium text-[#0F172A]">{account.bankName}</span>
+            {account.upiId && (
+              <div className="flex justify-between items-center">
+                <span className="text-[#7B8492]">UPI ID</span>
+                <span className="font-bold text-[#303B4D] font-mono">{account.upiId}</span>
+              </div>
+            )}
+            {account.bankName && (
+              <div className="flex justify-between items-center">
+                <span className="text-[#7B8492]">Bank Name</span>
+                <span className="font-bold text-[#303B4D]">{account.bankName}</span>
+              </div>
+            )}
+            <div className="flex justify-between items-center">
+              <span className="text-[#7B8492]">Payment Method</span>
+              <span className="font-bold text-[#0875D1]">Official Payment Gateway</span>
             </div>
-          )}
-          <div className="flex justify-between">
-            <span className="text-[#64748B]">Payment Method</span>
-            <span className="font-medium text-[#1D4ED8]">Official Payment Gateway</span>
+            {discount > 0 && (
+              <div className="flex justify-between items-center text-[#16A34A] font-bold">
+                <span>Bonus Code Discount</span>
+                <span>-{formatINR(discount)}</span>
+              </div>
+            )}
           </div>
-          {discount > 0 && (
-            <div className="flex justify-between text-[#047857] font-medium">
-              <span>Bonus Code Discount</span>
-              <span>-{formatINR(discount)}</span>
-            </div>
-          )}
-          <div className="flex justify-between pt-3 border-t border-[#E2E8F0] text-base font-semibold">
-            <span className="text-[#0F172A]">Security Deposit</span>
-            <span className="text-[#0F172A] tabular-nums">{formatINR(payable)}</span>
-          </div>
-        </div>
 
-        <button
-          type="button"
-          disabled={submitting || account.status !== "PENDING_ACTIVATION"}
-          onClick={handlePayDeposit}
-          className="w-full h-11 rounded-xl font-semibold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-sm"
-        >
-          <CreditCard className="w-4 h-4" />
-          {submitting
-            ? "Processing Payment..."
-            : account.status !== "PENDING_ACTIVATION"
-            ? "Already Activated"
-            : "PAY SECURITY DEPOSIT"}
-        </button>
+          <div className="px-4 py-3.5 rounded-2xl bg-[#EAF3FF]/60 border border-[#BFDBFE] flex justify-between items-center">
+            <span className="text-xs font-bold uppercase tracking-wider text-[#071940]">
+              Security Deposit
+            </span>
+            <span className="text-lg font-extrabold text-[#071940] tabular-nums">
+              {formatINR(payable)}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            disabled={submitting || account.status !== "PENDING_ACTIVATION"}
+            onClick={handlePayDeposit}
+            className="w-full h-11 rounded-xl font-bold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-sm"
+          >
+            <CreditCard className="w-4 h-4" />
+            {submitting
+              ? "Processing Payment..."
+              : account.status !== "PENDING_ACTIVATION"
+              ? "Already Activated"
+              : "PAY SECURITY DEPOSIT"}
+          </button>
+        </div>
       </div>
     </div>
   );

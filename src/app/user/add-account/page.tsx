@@ -12,7 +12,6 @@ import {
   ChevronDown,
   X,
 } from "lucide-react";
-import { useToast } from "@/components/ToastProvider";
 import { OFFICIAL_UPI_APPS, getOfficialBankLogo } from "@/lib/indianBanks";
 import { BankSelectorModal } from "@/components/BankSelectorModal";
 
@@ -26,8 +25,6 @@ const TYPES: { id: AccountType; label: string; desc: string; icon: React.Compone
 ];
 
 export default function AddAccountPage() {
-  const { showToast } = useToast();
-
   const [step, setStep] = useState(1);
   const [selectedType, setSelectedType] = useState<AccountType | null>(null);
 
@@ -122,7 +119,6 @@ export default function AddAccountPage() {
         return;
       }
       setCreatedId(data.account.id);
-      showToast("Account linked successfully.", "success");
       setStep(4);
     } catch {
       setError("Network error. Please try again.");
@@ -449,31 +445,64 @@ export default function AddAccountPage() {
       )}
 
       {step === 3 && selectedType && (
-        <div className="wp-card p-5 space-y-5">
-          <h2 className="text-sm font-semibold text-[#0F172A]">Review &amp; Submit</h2>
-          <div className="p-4 rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] space-y-2 text-xs">
-            <p><span className="text-[#64748B]">Type:</span> <strong className="text-[#0F172A]">{selectedType}</strong></p>
+        <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_4px_16px_rgba(7,25,64,0.05)] p-5 space-y-5">
+          <div className="flex items-center justify-between pb-2.5 border-b border-[#ECEFF4]">
+            <div>
+              <h2 className="text-sm font-bold text-[#303B4D]">Review &amp; Submit</h2>
+              <p className="text-[11px] text-[#7B8492]">Step 3 of 4 &middot; Verify details</p>
+            </div>
+            <span className="px-2.5 py-0.5 rounded-full bg-[#EAF3FF] text-[#0875D1] text-[10px] font-bold">
+              {selectedType}
+            </span>
+          </div>
+
+          <div className="p-4 rounded-2xl bg-[#F5F6FA] border border-[#ECEFF4] space-y-2.5 text-xs">
+            <div className="flex justify-between">
+              <span className="text-[#7B8492]">Account Type</span>
+              <strong className="text-[#303B4D]">{selectedType}</strong>
+            </div>
             {selectedType === "UPI" ? (
               <>
-                <p><span className="text-[#64748B]">UPI App:</span> <strong className="text-[#0F172A]">{upiApp}</strong></p>
-                <p><span className="text-[#64748B]">UPI ID:</span> <strong className="text-[#0F172A]">{upiId}</strong></p>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">UPI App</span>
+                  <strong className="text-[#303B4D]">{upiApp}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">UPI ID</span>
+                  <strong className="text-[#303B4D] font-mono">{upiId}</strong>
+                </div>
               </>
             ) : (
               <>
-                <p><span className="text-[#64748B]">Holder:</span> <strong className="text-[#0F172A]">{holderName}</strong></p>
-                <p><span className="text-[#64748B]">Bank:</span> <strong className="text-[#0F172A]">{bankName}</strong></p>
-                <p><span className="text-[#64748B]">Account No:</span> <strong className="text-[#0F172A] font-mono">{accountNumber}</strong></p>
-                <p><span className="text-[#64748B]">IFSC:</span> <strong className="text-[#0F172A] font-mono">{ifscCode}</strong></p>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">Account Holder</span>
+                  <strong className="text-[#303B4D]">{holderName}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">Bank Name</span>
+                  <strong className="text-[#303B4D]">{bankName}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">Account Number</span>
+                  <strong className="text-[#303B4D] font-mono">{accountNumber}</strong>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">IFSC Code</span>
+                  <strong className="text-[#303B4D] font-mono">{ifscCode}</strong>
+                </div>
               </>
             )}
-            <p><span className="text-[#64748B]">Mobile:</span> <strong className="text-[#0F172A]">{registeredMobile}</strong></p>
+            <div className="flex justify-between">
+              <span className="text-[#7B8492]">Registered Mobile</span>
+              <strong className="text-[#303B4D] font-mono">{registeredMobile}</strong>
+            </div>
           </div>
 
           <div className="flex gap-3">
             <button
               type="button"
               onClick={() => setStep(2)}
-              className="flex-1 h-10 rounded-lg border border-[#CBD5E1] bg-white text-[#475569] font-medium text-sm cursor-pointer"
+              className="flex-1 h-11 rounded-xl border border-[#ECEFF4] bg-[#F5F6FA] text-[#303B4D] font-semibold text-sm cursor-pointer"
             >
               Back
             </button>
@@ -481,7 +510,7 @@ export default function AddAccountPage() {
               type="button"
               disabled={submitting}
               onClick={handleFinalSubmit}
-              className="flex-1 h-10 rounded-lg bg-[#047857] hover:bg-emerald-800 text-white font-medium text-sm cursor-pointer disabled:opacity-50"
+              className="flex-1 h-11 rounded-xl wp-fintech-card hover:opacity-95 text-white font-semibold text-sm cursor-pointer disabled:opacity-50"
             >
               {submitting ? "Submitting..." : "Submit Account"}
             </button>
@@ -490,29 +519,41 @@ export default function AddAccountPage() {
       )}
 
       {step === 4 && (
-        <div className="wp-card p-6 text-center space-y-4">
-          <div className="w-12 h-12 mx-auto rounded-full bg-emerald-50 text-[#047857] flex items-center justify-center">
-            <CheckCircle2 className="w-6 h-6" />
+        <div className="bg-white rounded-3xl border border-[#ECEFF4] shadow-[0_6px_22px_rgba(7,25,64,0.06)] overflow-hidden">
+          <div className="p-6 bg-[#EAF9F0]/60 border-b border-[#ECEFF4] text-center space-y-2.5">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-[#16A34A] text-white flex items-center justify-center shadow-sm">
+              <CheckCircle2 className="w-7 h-7" />
+            </div>
+            <h2 className="text-base font-bold text-[#071940]">Account Added Successfully!</h2>
+            <p className="text-xs text-[#7B8492] max-w-[280px] mx-auto leading-relaxed">
+              Your {selectedType} account has been linked and is ready for security deposit activation.
+            </p>
           </div>
-          <h2 className="text-base font-semibold text-[#0F172A]">Account Added Successfully!</h2>
-          <p className="text-xs text-[#64748B]">
-            Your account has been saved and is pending security deposit activation.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-2.5 justify-center pt-2">
-            {createdId && (
+
+          <div className="p-5 space-y-4">
+            <div className="p-3.5 rounded-2xl bg-[#F5F6FA] border border-[#ECEFF4] flex items-center justify-between text-xs">
+              <span className="text-[#7B8492] font-medium">Account Status</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-[#FFF9DF] text-[#D97706] font-bold text-[11px]">
+                Pending Activation
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {createdId && (
+                <Link
+                  href={`/user/activate-account?account_id=${createdId}`}
+                  className="h-11 px-5 rounded-xl wp-fintech-card text-white text-xs font-bold inline-flex items-center justify-center shadow-xs active:scale-[0.98] transition"
+                >
+                  Activate Now
+                </Link>
+              )}
               <Link
-                href={`/user/activate-account?account_id=${createdId}`}
-                className="h-10 px-5 rounded-xl wp-fintech-card text-white text-xs font-semibold inline-flex items-center justify-center"
+                href="/user/accounts"
+                className="h-11 px-5 rounded-xl border border-[#ECEFF4] bg-[#F5F6FA] text-[#303B4D] text-xs font-bold inline-flex items-center justify-center hover:bg-[#EAF3FF] transition"
               >
-                Activate Now
+                Go to My Accounts
               </Link>
-            )}
-            <Link
-              href="/user/accounts"
-              className="h-10 px-5 rounded-lg border border-[#CBD5E1] bg-white text-[#0F172A] text-xs font-medium inline-flex items-center justify-center"
-            >
-              Go to My Accounts
-            </Link>
+            </div>
           </div>
         </div>
       )}

@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Phone, Lock, Eye, EyeOff, MessageSquare, X } from "lucide-react";
+import { Phone, Lock, Eye, EyeOff, MessageSquare, X, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { CustomSelect } from "@/components/CustomSelect";
 
 export default function LoginPage() {
@@ -87,106 +87,149 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col justify-between px-5 py-8">
-      <div className="my-auto space-y-5 wp-animate-in">
-        {/* Fintech Brand Header Card */}
-        <div className="wp-fintech-card rounded-[22px] p-5 text-white">
-          <div className="relative z-10 flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center font-bold text-lg tracking-tight">
-              W
-            </div>
+    <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col justify-between pb-8">
+      <div>
+        {/* Crisp White Top Header matching Home Page */}
+        <header className="bg-white border-b border-[#ECEFF4] px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center gap-1.5">
+            <span className="text-[18px] font-black tracking-tight text-[#071940]">WATCH</span>
+            <span className="text-[18px] font-black tracking-tight text-[#0875D1]">PAY</span>
+          </div>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EAF3FF] text-[#0875D1] text-[11px] font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5" />
+            256-Bit SSL
+          </span>
+        </header>
+
+        {/* Metallic Navy Banking Hero Banner */}
+        <div
+          className="px-5 pt-6 pb-12 text-white relative overflow-hidden"
+          style={{
+            backgroundImage:
+              "linear-gradient(135deg, rgba(7,25,64,0.88), rgba(8,117,209,0.78)), url('/assets/img/cards/atm-navy.jpg')",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+          }}
+        >
+          <div className="flex items-center gap-3.5">
+            <img
+              src="/assets/img/icons/shortcut-vip.jpg"
+              alt="WatchPay Secure Vault"
+              className="w-12 h-12 rounded-2xl object-cover shadow-md border border-white/25 shrink-0"
+            />
             <div>
-              <h1 className="text-lg font-bold tracking-tight">WatchPay</h1>
-              <p className="text-xs text-blue-100/80">Fintech Settlement &amp; Payouts</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-blue-200">
+                Merchant Banking Portal
+              </p>
+              <h1 className="text-[20px] font-bold tracking-tight leading-tight mt-0.5">
+                Welcome Back
+              </h1>
+              <p className="text-[12px] text-blue-100/85 mt-0.5">
+                Sign in to manage linked cards &amp; settlements
+              </p>
             </div>
           </div>
-          <p className="relative z-10 mt-4 text-sm font-medium text-white/95">
-            Sign in to your account
-          </p>
-          <p className="relative z-10 text-xs text-blue-100/75 mt-0.5">
-            Access live collections, bank accounts &amp; instant withdrawals
-          </p>
         </div>
 
-        <div className="wp-card p-5">
+        {/* Overlapping White Form Card */}
+        <div className="px-4 -mt-6 relative z-10 space-y-4">
+          <div className="bg-white rounded-[20px] border border-[#ECEFF4] shadow-[0_8px_24px_rgba(7,25,64,0.06)] p-5">
+            {error && (
+              <div className="mb-4 rounded-xl bg-[#FEF2F2] border border-[#FECACA] px-3.5 py-2.5 text-[12px] text-[#B91C1C] font-medium">
+                {error}
+              </div>
+            )}
 
-        {error && (
-          <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-3.5 py-2.5 text-xs text-[#B91C1C] font-medium">
-            {error}
-          </div>
-        )}
+            <form id="loginForm" onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="block text-[12px] font-semibold text-[#303B4D] mb-1.5">
+                  Mobile Number
+                </label>
+                <div className="relative">
+                  <Phone className="w-4 h-4 text-[#7B8492] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="tel"
+                    name="mobile"
+                    value={mobile}
+                    onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    placeholder="Enter 10-digit mobile"
+                    required
+                    maxLength={10}
+                    autoComplete="tel"
+                    className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-[#071940] placeholder-[#94A3B8] text-[13px] font-medium focus:outline-none focus:bg-white focus:border-[#0875D1] focus:ring-2 focus:ring-blue-600/15 transition"
+                  />
+                </div>
+              </div>
 
-        <form id="loginForm" onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="block text-xs font-medium text-[#475569] mb-1.5">
-              Mobile Number
-            </label>
-            <div className="relative">
-              <Phone className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="tel"
-                name="mobile"
-                value={mobile}
-                onChange={(e) => setMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
-                placeholder="Enter 10-digit mobile"
-                required
-                maxLength={10}
-                autoComplete="tel"
-                className="w-full h-11 pl-10 pr-3.5 rounded-xl bg-white border border-[#CBD5E1] text-[#0F172A] placeholder-[#94A3B8] text-sm focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-blue-600/15 transition"
-              />
-            </div>
-          </div>
+              <div>
+                <div className="flex items-center justify-between mb-1.5">
+                  <label className="block text-[12px] font-semibold text-[#303B4D]">
+                    Password
+                  </label>
+                  <Link
+                    href="/forgot-password"
+                    className="text-[12px] font-semibold text-[#0875D1] hover:underline"
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+                <div className="relative">
+                  <Lock className="w-4 h-4 text-[#7B8492] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    id="loginPassword"
+                    type={showPassword ? "text" : "password"}
+                    name="password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder="Enter password"
+                    required
+                    autoComplete="current-password"
+                    className="w-full h-11 pl-10 pr-10 rounded-xl bg-[#F8FAFC] border border-[#CBD5E1] text-[#071940] placeholder-[#94A3B8] text-[13px] font-medium focus:outline-none focus:bg-white focus:border-[#0875D1] focus:ring-2 focus:ring-blue-600/15 transition"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((s) => !s)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B8492] hover:text-[#071940] p-1 cursor-pointer"
+                  >
+                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
 
-          <div>
-            <div className="flex items-center justify-between mb-1.5">
-              <label className="block text-xs font-medium text-[#475569]">Password</label>
-              <Link
-                href="/forgot-password"
-                className="text-xs font-medium text-[#1D4ED8] hover:underline"
-              >
-                Forgot password?
-              </Link>
-            </div>
-            <div className="relative">
-              <Lock className="w-4 h-4 text-[#64748B] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                id="loginPassword"
-                type={showPassword ? "text" : "password"}
-                name="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="Enter password"
-                required
-                autoComplete="current-password"
-                className="w-full h-11 pl-10 pr-10 rounded-xl bg-white border border-[#CBD5E1] text-[#0F172A] placeholder-[#94A3B8] text-sm focus:outline-none focus:border-[#1D4ED8] focus:ring-2 focus:ring-blue-600/15 transition"
-              />
               <button
-                type="button"
-                onClick={() => setShowPassword((s) => !s)}
-                aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#64748B] hover:text-[#0F172A] p-1 cursor-pointer"
+                id="loginSubmit"
+                type="submit"
+                disabled={loading}
+                className="w-full h-11 rounded-xl font-semibold text-white text-[14px] bg-gradient-to-r from-[#071940] to-[#0875D1] hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center disabled:opacity-60 cursor-pointer shadow-sm"
               >
-                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                {loading ? "Signing In..." : "Sign In"}
               </button>
-            </div>
+            </form>
+
+            <p className="mt-5 text-center text-[12px] text-[#7B8492]">
+              Don&apos;t have an account?{" "}
+              <Link href="/register" className="text-[#0875D1] hover:underline font-semibold">
+                Create Account
+              </Link>
+            </p>
           </div>
 
-          <button
-            id="loginSubmit"
-            type="submit"
-            disabled={loading}
-            className="w-full h-11 rounded-xl font-semibold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] transition flex items-center justify-center disabled:opacity-60 cursor-pointer shadow-sm"
-          >
-            {loading ? "Signing In..." : "Sign In"}
-          </button>
-        </form>
-
-        <p className="mt-5 text-center text-xs text-[#64748B]">
-          Don&apos;t have an account?{" "}
-          <Link href="/register" className="text-[#1D4ED8] hover:underline font-semibold">
-            Create Account
-          </Link>
-        </p>
+          {/* Banking Trust Badges */}
+          <div className="grid grid-cols-3 gap-2.5">
+            <div className="bg-white rounded-xl border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
+              <ShieldCheck className="w-4 h-4 text-[#0875D1] mb-1" />
+              <span className="text-[11px] font-semibold text-[#303B4D]">Encrypted</span>
+            </div>
+            <div className="bg-white rounded-xl border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
+              <CheckCircle2 className="w-4 h-4 text-[#16A34A] mb-1" />
+              <span className="text-[11px] font-semibold text-[#303B4D]">Verified</span>
+            </div>
+            <div className="bg-white rounded-xl border border-[#ECEFF4] p-2.5 flex flex-col items-center text-center">
+              <Lock className="w-4 h-4 text-[#071940] mb-1" />
+              <span className="text-[11px] font-semibold text-[#303B4D]">24/7 Safe</span>
+            </div>
+          </div>
         </div>
       </div>
 
