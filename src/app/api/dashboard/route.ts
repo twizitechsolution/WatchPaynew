@@ -32,10 +32,12 @@ export async function GET() {
     linkedAccounts[0] ||
     null;
 
-  // Build 7-day analytics series from transactions or baseline
+  // Build 7-day analytics series from recent transactions
+  const sevenDaysAgo = new Date(Date.now() - 7 * 86400000);
   const allTx = await prisma.transaction.findMany({
-    where: { userId: user.id },
+    where: { userId: user.id, createdAt: { gte: sevenDaysAgo } },
     orderBy: { createdAt: "asc" },
+    select: { createdAt: true, direction: true, amount: true },
   });
 
   const dayMap = new Map<string, { day: string; credit: number; debit: number }>();
