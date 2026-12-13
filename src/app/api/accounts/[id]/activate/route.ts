@@ -1,9 +1,16 @@
+import crypto from "crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import {
+  createWatchPayOrder,
+  expireStalePendingDeposits,
+  getWatchPaySettings,
+  resolveOrigin,
+} from "@/lib/watchpay";
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
   const user = await getCurrentUser();
@@ -25,8 +32,95 @@ export async function POST(
     return NextResponse.json({ success: false, message: "Account is already activated" }, { status: 400 });
   }
 
-  const payable = Math.max(0, account.securityDepositAmount - user.bonusDiscount);
+  // Non-blocking expiry cleanup for stale >60m pending orders
+  void expireStalePendingDeposits().catch(() => {});
 
+  // Anti-spam limits (last 60 minutes)
+  const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000);
+  const [pendingLastHour, unpaidLastHour] = await Promise.all([
+    prisma.deposit.count({
+      where: { userId: user.id, status: "pending", createdAt: { gte: oneHourAgo } },
+    }),
+    prisma.deposit.count({
+      where: { userId: user.id, status: { not: "approved" }, createdAt: { gte: oneHourAgo } },
+    }),
+  ]);
+
+  if (pendingLastHour >= 5) {
+    return NextResponse.json(
+      { success: false, message: "Too many pending orders. Please wait before creating another." },
+      { status: 429 }
+    );
+  }
+  if (unpaidLastHour >= 8) {
+    return NextResponse.json(
+      { success: false, message: "Too many unpaid payment attempts this hour. Please try again later." },
+      { status: 429 }
+    );
+  }
+
+  const payable = Math.max(0, account.securityDepositAmount - user.bonusDiscount);
+  const settings = await getWatchPaySettings();
+
+  if (settings.enabled) {
+    if (!settings.baseUrl || !settings.mchId || !settings.payinKey) {
+      return NextResponse.json(
+        { success: false, message: "WatchPay gateway credentials are not configured in Admin Panel." },
+        { status: 500 }
+      );
+    }
+
+    const mchOrderNo = `ORD${user.id}_${crypto.randomBytes(4).toString("hex")}`;
+    const deposit = await prisma.deposit.create({
+      data: {
+        userId: user.id,
+        linkedAccountId: account.id,
+        amount: payable,
+        gateway: "WATCHPAY",
+        mchOrderNo,
+        status: "pending",
+      },
+    });
+
+    const origin = resolveOrigin(request, settings.siteBaseUrl);
+    const gw = await createWatchPayOrder(settings, {
+      mchOrderNo,
+      amount: payable,
+      notifyUrl: `${origin}/api/watchpay/notify`,
+      pageUrl: `${origin}/pay-return?order=${encodeURIComponent(mchOrderNo)}`,
+      goodsName: "Security Deposit",
+    });
+
+    if (!gw.success || !gw.payInfo) {
+      await prisma.deposit.update({
+        where: { id: deposit.id },
+        data: {
+          status: "failed",
+          adminNote: gw.message || "Gateway rejected order",
+          processedAt: new Date(),
+        },
+      });
+      return NextResponse.json(
+        { success: false, message: gw.message || "Unable to start WatchPay payment" },
+        { status: 400 }
+      );
+    }
+
+    if (gw.orderNo) {
+      await prisma.deposit.update({
+        where: { id: deposit.id },
+        data: { gatewayOrderNo: gw.orderNo },
+      });
+    }
+
+    return NextResponse.json({
+      success: true,
+      redirectUrl: gw.payInfo,
+      mchOrderNo,
+    });
+  }
+
+  // Fallback when WatchPay gateway is disabled in Admin Panel
   await prisma.$transaction(async (tx) => {
     await tx.linkedAccount.update({
       where: { id: account.id },

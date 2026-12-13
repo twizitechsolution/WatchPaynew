@@ -298,11 +298,22 @@ async function main() {
     ],
   });
 
-  await prisma.systemSetting.upsert({
-    where: { key: "USDT_INR_RATE" },
-    update: { value: "100" },
-    create: { key: "USDT_INR_RATE", value: "100" },
-  });
+  const defaultSettings = [
+    { key: "USDT_INR_RATE", value: "100" },
+    { key: "watchpay_enabled", value: "0" },
+    { key: "watchpay_base_url", value: "https://api.wataiglobal.com" },
+    { key: "watchpay_mch_id", value: "" },
+    { key: "watchpay_payin_key", value: "" },
+    { key: "watchpay_pay_type", value: "101" },
+    { key: "site_base_url", value: "" },
+  ];
+  for (const s of defaultSettings) {
+    await prisma.systemSetting.upsert({
+      where: { key: s.key },
+      update: {},
+      create: s,
+    });
+  }
 
   console.log("WatchPay seed completed successfully.");
 }

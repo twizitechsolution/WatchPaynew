@@ -59,6 +59,10 @@ function ActivateAccountContent() {
         showToast(data.message || "Activation failed", "error");
         return;
       }
+      if (data.redirectUrl) {
+        window.location.href = data.redirectUrl;
+        return;
+      }
       router.push("/user/accounts");
     } finally {
       setSubmitting(false);

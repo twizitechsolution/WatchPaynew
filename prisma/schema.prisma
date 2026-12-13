@@ -41,6 +41,7 @@ model User {
   auditLogs          AuditLog[]
   smsForwarder       SmsForwarderConfig?
   withdrawalAccounts WithdrawalAccount[]
+  deposits           Deposit[]
 }
 
 model Session {
@@ -76,6 +77,24 @@ model LinkedAccount {
 
   transactions          Transaction[]
   withdrawals           Withdrawal[]
+  deposits              Deposit[]
+}
+
+model Deposit {
+  id              Int            @id @default(autoincrement())
+  userId          Int
+  user            User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  linkedAccountId Int?
+  linkedAccount   LinkedAccount? @relation(fields: [linkedAccountId], references: [id], onDelete: SetNull)
+  amount          Float
+  gateway         String         @default("WATCHPAY")
+  mchOrderNo      String         @unique
+  gatewayOrderNo  String?
+  utrRef          String?
+  status          String         @default("pending") // pending | approved | failed | rejected
+  adminNote       String?
+  createdAt       DateTime       @default(now())
+  processedAt     DateTime?
 }
 
 model Transaction {

@@ -96,6 +96,17 @@ export default function AdminDashboardPage() {
   const [usdtRate, setUsdtRate] = useState("100");
   const [savingRate, setSavingRate] = useState(false);
   const [rateMsg, setRateMsg] = useState("");
+
+  // WatchPay Payin Gateway settings
+  const [wpEnabled, setWpEnabled] = useState("0");
+  const [wpBaseUrl, setWpBaseUrl] = useState("https://api.wataiglobal.com");
+  const [wpMchId, setWpMchId] = useState("");
+  const [wpPayinKey, setWpPayinKey] = useState("");
+  const [wpPayType, setWpPayType] = useState("101");
+  const [siteBaseUrl, setSiteBaseUrl] = useState("");
+  const [showWpKey, setShowWpKey] = useState(false);
+  const [savingWp, setSavingWp] = useState(false);
+  const [wpMsg, setWpMsg] = useState("");
   const [savingPopup, setSavingPopup] = useState(false);
 
   async function loadAll() {
@@ -112,8 +123,14 @@ export default function AdminDashboardPage() {
       const settingsRes = await fetch("/api/admin/settings", { cache: "no-store" });
       if (settingsRes.ok) {
         const settingsJson = await settingsRes.json();
-        if (settingsJson.success && settingsJson.usdtRate) {
-          setUsdtRate(String(settingsJson.usdtRate));
+        if (settingsJson.success) {
+          if (settingsJson.usdtRate) setUsdtRate(String(settingsJson.usdtRate));
+          if (settingsJson.watchpay_enabled !== undefined) setWpEnabled(settingsJson.watchpay_enabled);
+          if (settingsJson.watchpay_base_url !== undefined) setWpBaseUrl(settingsJson.watchpay_base_url);
+          if (settingsJson.watchpay_mch_id !== undefined) setWpMchId(settingsJson.watchpay_mch_id);
+          if (settingsJson.watchpay_payin_key !== undefined) setWpPayinKey(settingsJson.watchpay_payin_key);
+          if (settingsJson.watchpay_pay_type !== undefined) setWpPayType(settingsJson.watchpay_pay_type);
+          if (settingsJson.site_base_url !== undefined) setSiteBaseUrl(settingsJson.site_base_url);
         }
       }
     } finally {
@@ -144,6 +161,34 @@ export default function AdminDashboardPage() {
       }
     } finally {
       setSavingRate(false);
+    }
+  }
+
+  async function handleSaveWatchPaySettings(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingWp(true);
+    setWpMsg("");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          watchpay_enabled: wpEnabled,
+          watchpay_base_url: wpBaseUrl,
+          watchpay_mch_id: wpMchId,
+          watchpay_payin_key: wpPayinKey,
+          watchpay_pay_type: wpPayType,
+          site_base_url: siteBaseUrl,
+        }),
+      });
+      const json = await res.json();
+      if (json.success) {
+        setWpMsg("WatchPay gateway settings saved.");
+      } else {
+        setWpMsg(json.message || "Failed to save WatchPay settings");
+      }
+    } finally {
+      setSavingWp(false);
     }
   }
 
@@ -384,6 +429,118 @@ export default function AdminDashboardPage() {
               {rateMsg && (
                 <p className="text-xs font-semibold text-[#16A34A]">{rateMsg}</p>
               )}
+            </form>
+
+            {/* WatchPay Payin Gateway Settings */}
+            <form
+              onSubmit={handleSaveWatchPaySettings}
+              className="bg-white rounded-2xl border border-[#ECEFF4] p-5 space-y-4"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[#ECEFF4]">
+                <div>
+                  <h2 className="text-sm font-bold text-[#092D70]">WatchPay Payin Gateway Settings</h2>
+                  <p className="text-xs text-[#7B8492] mt-0.5">
+                    Automated MD5 gateway verification for security deposits (manual approve/reject disabled).
+                  </p>
+                </div>
+                <select
+                  value={wpEnabled}
+                  onChange={(e) => setWpEnabled(e.target.value)}
+                  className="h-9 px-3 rounded-xl border border-[#ECEFF4] bg-[#F8FAFC] text-xs font-bold text-[#092D70]"
+                >
+                  <option value="1">Gateway Enabled (1)</option>
+                  <option value="0">Gateway Disabled (0)</option>
+                </select>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                    WatchPay Base URL
+                  </label>
+                  <input
+                    type="text"
+                    value={wpBaseUrl}
+                    onChange={(e) => setWpBaseUrl(e.target.value)}
+                    placeholder="https://api.wataiglobal.com"
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                    Merchant ID (mch_id)
+                  </label>
+                  <input
+                    type="text"
+                    value={wpMchId}
+                    onChange={(e) => setWpMchId(e.target.value)}
+                    placeholder="Enter Merchant ID"
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                    Payin Secret Key
+                  </label>
+                  <div className="relative">
+                    <input
+                      type={showWpKey ? "text" : "password"}
+                      value={wpPayinKey}
+                      onChange={(e) => setWpPayinKey(e.target.value)}
+                      placeholder="Enter Payin Key"
+                      className="w-full h-10 pl-3 pr-9 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowWpKey((s) => !s)}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-[#7B8492] cursor-pointer"
+                    >
+                      {showWpKey ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                    </button>
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                    Pay Type (Default 101)
+                  </label>
+                  <input
+                    type="text"
+                    value={wpPayType}
+                    onChange={(e) => setWpPayType(e.target.value)}
+                    placeholder="101"
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
+                  />
+                </div>
+                <div className="sm:col-span-2">
+                  <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                    Site Base URL Override (Optional HTTPS origin for notify_url &amp; page_url)
+                  </label>
+                  <input
+                    type="text"
+                    value={siteBaseUrl}
+                    onChange={(e) => setSiteBaseUrl(e.target.value)}
+                    placeholder="https://dairy-milks.us.cc"
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
+                  />
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-3">
+                {wpMsg ? (
+                  <p className="text-xs font-semibold text-[#16A34A]">{wpMsg}</p>
+                ) : (
+                  <span className="text-[11px] text-[#7B8492]">
+                    Webhook: <code>/api/watchpay/notify</code> &middot; Return: <code>/pay-return</code>
+                  </span>
+                )}
+                <button
+                  type="submit"
+                  disabled={savingWp}
+                  className="h-10 px-4 rounded-xl bg-[#092D70] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60"
+                >
+                  {savingWp ? "Saving..." : "Save Gateway Settings"}
+                </button>
+              </div>
             </form>
           </div>
         )}
