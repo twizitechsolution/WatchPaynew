@@ -185,7 +185,7 @@ export async function queryWatchPayOrder(
   payload.sign = watchpaySign(payload, settings.payinKey);
   const body = new URLSearchParams(payload).toString();
 
-  const endpoints = [`${settings.baseUrl}/query/pay`, `${settings.baseUrl}/pay/query`];
+  const endpoints = [`${settings.baseUrl}/pay/query`, `${settings.baseUrl}/query/pay`];
   for (const url of endpoints) {
     try {
       const res = await fetch(url, {

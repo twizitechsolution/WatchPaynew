@@ -34,14 +34,23 @@ export async function POST(request: Request) {
   payload.sign = watchpaySign(payload, payinKey);
 
   try {
-    const res = await fetch(`${baseUrl}/query/pay`, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams(payload).toString(),
-      signal: AbortSignal.timeout(5000),
-    });
+    const endpoints = [`${baseUrl}/pay/query`, `${baseUrl}/query/pay`];
+    let res: Response | null = null;
+    let usedEndpoint = endpoints[0];
 
-    const text = await res.text();
+    for (const url of endpoints) {
+      usedEndpoint = url;
+      const attempt = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams(payload).toString(),
+        signal: AbortSignal.timeout(5000),
+      });
+      res = attempt;
+      if (attempt.status !== 404) break;
+    }
+
+    const text = res ? await res.text() : "";
     let parsed: unknown = null;
     try {
       parsed = JSON.parse(text);
@@ -50,13 +59,14 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({
-      success: res.ok,
-      httpStatus: res.status,
+      success: Boolean(res?.ok),
+      endpoint: usedEndpoint,
+      httpStatus: res?.status || 0,
       signedWith: payload.sign.slice(0, 8) + "...",
       gatewayResponse: parsed,
-      message: res.ok
+      message: res?.ok
         ? `Gateway reachable (HTTP ${res.status})`
-        : `Gateway returned HTTP ${res.status}`,
+        : `Gateway returned HTTP ${res?.status || 0}`,
     });
   } catch (err) {
     return NextResponse.json(
