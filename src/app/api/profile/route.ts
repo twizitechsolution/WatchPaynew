@@ -82,7 +82,7 @@ export async function POST(request: Request) {
     const code = parsed.data.code.toUpperCase();
     const validCodes: Record<string, number> = {
       WELCOME50: 500,
-      WATCHPAY25: 250,
+      "1XPAY25": 250,
       VIP100: 1000,
     };
 

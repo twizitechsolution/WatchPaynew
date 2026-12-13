@@ -1,7 +1,77 @@
 import { NextRequest, NextResponse } from "next/server";
 import bcrypt from "bcryptjs";
-import { getCurrentUser } from "@/lib/auth";
+import { generateUid, getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+
+export async function POST(req: NextRequest) {
+  const admin = await getCurrentUser();
+  if (!admin || admin.role !== "ADMIN") {
+    return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
+  }
+
+  const body = await req.json().catch(() => ({}));
+  const name = String(body.name || "").trim();
+  const mobile = String(body.mobile || "").trim();
+  const password = String(body.password || "").trim();
+  const customUid = String(body.uid || "").trim().toUpperCase();
+  const availableBalance = Math.max(0, Number(body.availableBalance) || 0);
+  const isActivated = Boolean(body.isActivated);
+  const accountStatus = body.accountStatus === "ACTIVE" ? "ACTIVE" : "STOPPED";
+
+  if (name.length < 2) {
+    return NextResponse.json({ success: false, message: "Full name is required" }, { status: 400 });
+  }
+  if (!/^\d{10}$/.test(mobile)) {
+    return NextResponse.json({ success: false, message: "Mobile must be 10 digits" }, { status: 400 });
+  }
+  if (password.length < 6) {
+    return NextResponse.json({ success: false, message: "Password must be at least 6 characters" }, { status: 400 });
+  }
+
+  const existingMobile = await prisma.user.findUnique({ where: { mobile } });
+  if (existingMobile) {
+    return NextResponse.json({ success: false, message: "Mobile number already exists" }, { status: 409 });
+  }
+
+  let uid = customUid || generateUid();
+  if (customUid) {
+    const existingUid = await prisma.user.findUnique({ where: { uid: customUid } });
+    if (existingUid) {
+      return NextResponse.json({ success: false, message: "User ID already exists" }, { status: 409 });
+    }
+  } else {
+    while (await prisma.user.findUnique({ where: { uid } })) {
+      uid = generateUid();
+    }
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  const created = await prisma.user.create({
+    data: {
+      uid,
+      name,
+      mobile,
+      passwordHash,
+      role: "USER",
+      isPremium: true,
+      accountStatus,
+      isActivated,
+      availableBalance,
+    },
+    select: {
+      id: true,
+      uid: true,
+      name: true,
+      mobile: true,
+      accountStatus: true,
+      isActivated: true,
+      availableBalance: true,
+      createdAt: true,
+    },
+  });
+
+  return NextResponse.json({ success: true, user: created }, { status: 201 });
+}
 
 export async function PATCH(req: NextRequest) {
   const admin = await getCurrentUser();

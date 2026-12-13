@@ -69,10 +69,11 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
 
   const smsAudioRef = useRef<HTMLAudioElement | null>(null);
   const paytmAudioRef = useRef<HTMLAudioElement | null>(null);
+  const usdtAudioRef = useRef<HTMLAudioElement | null>(null);
   const unlockedRef = useRef(false);
   const sequenceVersionRef = useRef(0);
 
-  // Preload & unlock Truecaller and Paytm notification sounds
+  // Preload & unlock Truecaller, Paytm, and Binance/USDT notification sounds
   useEffect(() => {
     const smsAudio = new Audio("/assets/audio/truecaller-notification.mp3");
     smsAudio.preload = "auto";
@@ -84,10 +85,15 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
     paytmAudio.volume = 0.85;
     paytmAudioRef.current = paytmAudio;
 
+    const usdtAudio = new Audio("/assets/audio/usdt-notification.mp3");
+    usdtAudio.preload = "auto";
+    usdtAudio.volume = 0.75;
+    usdtAudioRef.current = usdtAudio;
+
     const unlock = () => {
       if (unlockedRef.current) return;
       unlockedRef.current = true;
-      [smsAudio, paytmAudio].forEach((a) => {
+      [smsAudio, paytmAudio, usdtAudio].forEach((a) => {
         try {
           const prevVol = a.volume;
           a.volume = 0;
@@ -107,19 +113,24 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
       });
     };
 
-    const events = ["pointerdown", "touchstart", "keydown", "click"] as const;
+    const events = ["pointerdown", "touchstart", "keydown", "wheel", "click"] as const;
     events.forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
     return () => {
       events.forEach((ev) => document.removeEventListener(ev, unlock));
     };
   }, []);
 
-  function playSound(type: "sms" | "paytm") {
-    const audio = type === "sms" ? smsAudioRef.current : paytmAudioRef.current;
+  function playSound(type: "sms" | "paytm" | "usdt") {
+    const audio =
+      type === "sms"
+        ? smsAudioRef.current
+        : type === "usdt"
+          ? usdtAudioRef.current
+          : paytmAudioRef.current;
     if (!audio) return;
     try {
       audio.currentTime = 0;
-      audio.volume = 0.85;
+      audio.volume = type === "usdt" ? 0.75 : 0.85;
       const p = audio.play();
       if (p && typeof p.catch === "function") {
         p.catch(() => {});
@@ -171,7 +182,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
       const dateTimeStr = `${dateStr} at ${padTime}`;
 
       if (credit.is_crypto) {
-        // Crypto order: show Wallet App USDT receipt notification immediately + play sound
+        // Crypto order: show Binance/USDT receipt notification immediately + play exact usdt-notification.mp3 sound
         setPopup({
           id: Date.now(),
           variant: "paytm",
@@ -179,11 +190,11 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
           timeStr,
           dateTimeStr,
         });
-        playSound("paytm");
+        playSound("usdt");
         hideTimerRef.current = setTimeout(() => {
           if (sequenceVersionRef.current !== seqId) return;
           setPopup(null);
-        }, 3200);
+        }, 5000);
         return;
       }
 
@@ -351,6 +362,87 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
     );
   }
 
+  if (isCrypto) {
+    const isTrc20 =
+      credit.account_type === "USDT_TRC20" ||
+      (credit.network || "").toUpperCase().includes("TRC20");
+
+    return (
+      <div
+        role="status"
+        aria-live="polite"
+        onClick={() => setPopup(null)}
+        className="paytm-toast binance-toast paytm-open"
+      >
+        <div className="binance-icon">
+          <img
+            src={cryptoLogoUrl}
+            alt={senderDisplay}
+            className="w-11 h-11 rounded-xl object-contain"
+          />
+          <span
+            className="binance-net-logo"
+            aria-label={isTrc20 ? "TRON TRC20" : "BNB Smart Chain BEP20"}
+            title={isTrc20 ? "TRON TRC20" : "BNB Smart Chain BEP20"}
+          >
+            {isTrc20 ? (
+              <svg viewBox="0 0 32 32" className="w-full h-full">
+                <circle cx="16" cy="16" r="15" fill="#FF0013" />
+                <path
+                  d="M9 10.5L23.5 13L15.2 23.5L9 10.5ZM9 10.5L16.2 15.6L23.5 13"
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.9"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            ) : (
+              <svg viewBox="0 0 32 32" className="w-full h-full">
+                <circle cx="16" cy="16" r="15" fill="#F3BA2F" />
+                <path
+                  d="M16 8L19.8 11.8L13 18.6L9.2 14.8L16 8ZM21.5 13.5L25.3 17.3L21.5 21.1L17.7 17.3L21.5 13.5ZM10.5 13.5L14.3 17.3L10.5 21.1L6.7 17.3L10.5 13.5ZM16 19L19.8 22.8L16 26.6L12.2 22.8L16 19Z"
+                  fill="#FFFFFF"
+                />
+              </svg>
+            )}
+          </span>
+        </div>
+        <div className="paytm-copy">
+          <div className="paytm-title-row">
+            <div className="paytm-title binance-title-wrap">
+              <span className="binance-usdt-inline" aria-hidden="true">
+                <svg viewBox="0 0 32 32" className="w-[18px] h-[18px]">
+                  <circle cx="16" cy="16" r="15" fill="#26A17B" />
+                  <path
+                    d="M10 10H22V13H17.5V23H14.5V13H10V10Z"
+                    fill="#FFFFFF"
+                  />
+                  <ellipse
+                    cx="16"
+                    cy="15.5"
+                    rx="7"
+                    ry="1.8"
+                    fill="none"
+                    stroke="#FFFFFF"
+                    strokeWidth="1.4"
+                  />
+                </svg>
+              </span>
+              <span className="paytm-title-text">
+                {senderDisplay}: Received ${credit.usdt_amount ?? 0}
+              </span>
+            </div>
+            <span className="paytm-now">now</span>
+          </div>
+          <div className="paytm-sub">
+            Deposited in your {senderDisplay} &bull;&bull;&bull;&bull;{credit.last4} on {dateTimeStr}
+          </div>
+        </div>
+        <div className="paytm-pill" />
+      </div>
+    );
+  }
+
   return (
     <div
       role="status"
@@ -359,23 +451,19 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
       className="paytm-toast paytm-open"
     >
       <div className="paytm-icon">
-        <img src={isCrypto ? cryptoLogoUrl : isUpiOnly ? upiLogoUrl : senderLogoUrl} alt={senderDisplay} />
+        <img src={isUpiOnly ? upiLogoUrl : senderLogoUrl} alt={senderDisplay} />
       </div>
       <div className="paytm-copy">
         <div className="paytm-title-row">
           <div className="paytm-title">
             <span className="paytm-title-text">
-              {isCrypto
-                ? `${senderDisplay}: Received $${credit.usdt_amount ?? 0}`
-                : `Received ₹${credit.amount.toLocaleString("en-IN")} from ${credit.sender_name}`}
+              Received ₹{credit.amount.toLocaleString("en-IN")} from {credit.sender_name}
             </span>
           </div>
           <span className="paytm-now">now</span>
         </div>
         <div className="paytm-sub">
-          {isCrypto
-            ? `Deposited in your ${senderDisplay} ••••${credit.last4} on ${dateTimeStr}`
-            : `Deposited in your ${senderDisplay} - ${credit.last4} on ${dateTimeStr}`}
+          Deposited in your {senderDisplay} - {credit.last4} on {dateTimeStr}
         </div>
       </div>
       <div className="paytm-pill" />

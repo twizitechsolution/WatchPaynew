@@ -50,8 +50,8 @@ export default function ReferralPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: "Join WatchPay",
-          text: `Use my referral code ${data?.referralCode} to join WatchPay.`,
+          title: "Join 1XPay",
+          text: `Use my referral code ${data?.referralCode} to join 1XPay.`,
           url: referralLink,
         });
         return;
@@ -185,7 +185,7 @@ export default function ReferralPage() {
         <div className="grid grid-cols-2 gap-2.5 pt-1">
           <a
             href={`https://wa.me/?text=${encodeURIComponent(
-              `Join WatchPay using my referral link: ${referralLink}`
+              `Join 1XPay using my referral link: ${referralLink}`
             )}`}
             target="_blank"
             rel="noopener noreferrer"

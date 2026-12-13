@@ -223,7 +223,7 @@ export default function DashboardPage() {
           <div className="px-3 py-1.5 rounded-xl bg-white/12 border border-white/20 flex items-center gap-1.5 shrink-0 backdrop-blur-xs">
             <ShieldCheck className="w-4 h-4 text-emerald-300" />
             <span className="text-[10px] font-bold tracking-wider uppercase text-white">
-              WatchPay Vault
+              1XPay Vault
             </span>
           </div>
         </div>

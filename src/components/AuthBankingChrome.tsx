@@ -43,10 +43,11 @@ export function AuthHeroBanner({
       {/* Top Integrated Brand & Status Strip */}
       <div className="flex items-center justify-between mb-5">
         <div className="flex items-center gap-2">
-          <div className="flex items-center gap-0.5 tracking-tight">
-            <span className="text-[16px] font-black text-white">WATCH</span>
-            <span className="text-[16px] font-black text-[#38BDF8]">PAY</span>
-          </div>
+          <img
+            src="/assets/img/1xpay-logo.png"
+            alt="1XPay"
+            className="h-6 w-auto object-contain"
+          />
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[10px] font-bold">
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
             LIVE

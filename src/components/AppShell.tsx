@@ -60,12 +60,13 @@ export function AppShell({
       {/* Top App Bar (Clean White Header matching Reference) */}
       {showTopHeader && (
         <header className="sticky top-0 z-40 h-14 bg-white px-4 flex items-center justify-between border-b border-[#ECEFF4]">
-          <Link href="/user" className="flex items-center gap-1 no-underline">
-            <span className="text-[18px] font-extrabold tracking-tight text-[#071940]">
-              WATCH
-            </span>
-            <span className="text-[18px] font-extrabold tracking-tight text-[#0875D1]">
-              PAY
+          <Link href="/user" className="inline-flex items-center no-underline">
+            <span className="px-2.5 py-1.5 rounded-xl bg-[#071940] inline-flex items-center shadow-xs">
+              <img
+                src="/assets/img/1xpay-logo.png"
+                alt="1XPay"
+                className="h-5 w-auto object-contain"
+              />
             </span>
           </Link>
 

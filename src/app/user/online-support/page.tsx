@@ -29,7 +29,7 @@ interface Ticket {
 const FAQS = [
   {
     q: "Security Deposit",
-    a: "To activate a pending account, open My Accounts → Security Deposit or contact Telegram Support @Watchpaypannel.",
+    a: "To activate a pending account, open My Accounts → Security Deposit or contact Telegram Support @1XPaypannel.",
   },
   {
     q: "How long do withdrawals take?",

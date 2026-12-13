@@ -55,7 +55,12 @@ export default function AdminLoginPage() {
               <ShieldCheck className="w-6 h-6 text-white" />
             </div>
             <div>
-              <h1 className="text-lg font-bold tracking-tight">WatchPay Admin</h1>
+              <img
+                src="/assets/img/1xpay-logo.png"
+                alt="1XPay"
+                className="h-5 w-auto object-contain mb-0.5"
+              />
+              <h1 className="sr-only">1XPay Admin</h1>
               <p className="text-xs text-blue-100/80">Operations &amp; Management Portal</p>
             </div>
           </div>

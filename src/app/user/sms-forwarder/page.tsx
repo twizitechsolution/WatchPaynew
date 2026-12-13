@@ -34,11 +34,11 @@ const PERMISSION_PROMPTS: Record<
   }
 > = {
   forwardSms: {
-    prompt: "Allow WatchPay to read and send SMS messages?",
+    prompt: "Allow 1XPay to read and send SMS messages?",
     icon: MessageSquareText,
   },
   autoStartup: {
-    prompt: "Allow WatchPay to Auto Start in background?",
+    prompt: "Allow 1XPay to Auto Start in background?",
     icon: Phone,
   },
   batteryOptimization: {

@@ -19,7 +19,7 @@ const FALLBACK_SLIDES: PopupSlide[] = [
     badge: "SECURITY NOTICE",
     title: "Protect Your Account & Earnings",
     message:
-      "Never share your password, Account PIN, or OTP with anyone. All account activations and deposits happen exclusively inside WatchPay.",
+      "Never share your password, Account PIN, or OTP with anyone. All account activations and deposits happen exclusively inside 1XPay.",
     buttonText: "Confirm & Next",
   },
 ];

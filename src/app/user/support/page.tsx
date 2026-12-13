@@ -8,7 +8,7 @@ const CHANNELS = [
   {
     title: "Telegram Customer Support",
     desc: "Direct 1-on-1 assistance from our support specialists.",
-    href: "https://t.me/Watchpaypannel",
+    href: "https://t.me/1XPaypannel",
     external: true,
     icon: Send,
   },
@@ -20,14 +20,14 @@ const CHANNELS = [
     icon: MessageSquareText,
   },
   {
-    title: "WATCHPAY Official Channel",
+    title: "1XPay Official Channel",
     desc: "Platform announcements, updates, and operational notices.",
     href: "https://t.me/+9pQXe_qqZL84YWU9",
     external: true,
     icon: Megaphone,
   },
   {
-    title: "WATCHPAY Work Proof Channel",
+    title: "1XPay Work Proof Channel",
     desc: "Verified settlement logs and payout confirmations.",
     href: "https://t.me/+3J8Lp3VOzVA4ZGE1",
     external: true,

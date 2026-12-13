@@ -529,7 +529,7 @@ export default function ProfilePage() {
                     {[
                       {
                         num: "01",
-                        title: "WatchPay Introduction",
+                        title: "1XPay Introduction",
                         desc: "Overview of dashboard, commission, and account status.",
                       },
                       {

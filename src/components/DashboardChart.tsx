@@ -2,7 +2,7 @@
 
 import React from "react";
 import Link from "next/link";
-import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from "recharts";
+import { ArrowUpRight } from "lucide-react";
 import { formatINR } from "@/lib/format";
 
 interface EarningsChartProps {
@@ -12,105 +12,97 @@ interface EarningsChartProps {
   todayCommission: number;
 }
 
-const COLORS = ["#071940", "#0875D1", "#12B9D5", "#16A34A"];
-
 export function DashboardChart({
   totalCommission,
   totalWithdraw,
   todayVolume,
   todayCommission,
 }: EarningsChartProps) {
-  const rawData = [
-    { name: "Total Comm", value: Math.max(totalCommission, 0) },
-    { name: "Total Withdraw", value: Math.max(totalWithdraw, 0) },
-    { name: "Today's Vol", value: Math.max(todayVolume, 0) },
-    { name: "Today's Comm", value: Math.max(todayCommission, 0) },
+  const items = [
+    {
+      label: "Total Commission",
+      value: Math.max(totalCommission, 0),
+      color: "#071940",
+      textCls: "text-[#071940]",
+      prefix: "",
+    },
+    {
+      label: "Total Withdrawn",
+      value: Math.max(totalWithdraw, 0),
+      color: "#0875D1",
+      textCls: "text-[#0875D1]",
+      prefix: "",
+    },
+    {
+      label: "Today's Volume",
+      value: Math.max(todayVolume, 0),
+      color: "#12B9D5",
+      textCls: "text-[#071940]",
+      prefix: "",
+    },
+    {
+      label: "Today's Comm",
+      value: Math.max(todayCommission, 0),
+      color: "#16A34A",
+      textCls: "text-[#16A34A]",
+      prefix: "+",
+    },
   ];
 
-  const totalSum = rawData.reduce((acc, item) => acc + item.value, 0);
-  const chartData =
-    totalSum > 0
-      ? rawData.map((d) => ({ ...d, displayValue: d.value || 1 }))
-      : [{ name: "No Activity", value: 1, displayValue: 1 }];
+  const totalSum = items.reduce((acc, item) => acc + item.value, 0);
 
   return (
-    <div className="wp-card p-4">
-      <div className="flex items-center justify-between mb-3">
-        <h3 className="text-sm font-bold text-[#303B4D]">Earnings Overview</h3>
+    <div className="bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_2px_12px_rgba(7,25,64,0.05)] p-4 space-y-3.5">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="text-sm font-bold text-[#071940]">Earnings Overview</h3>
+          <p className="text-[11px] text-[#7B8492]">Settlement &amp; commission summary</p>
+        </div>
         <Link
           href="/user/debit-history"
-          className="text-xs font-semibold text-[#0875D1] hover:underline"
+          className="px-2.5 py-1.5 rounded-lg bg-[#EAF3FF] hover:bg-blue-100 text-[#0875D1] text-[11px] font-bold inline-flex items-center gap-1 transition shrink-0"
         >
-          Debit History &rarr;
+          Debit History
+          <ArrowUpRight className="w-3.5 h-3.5" />
         </Link>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="relative w-28 h-28 shrink-0">
-          <ResponsiveContainer width="100%" height="100%">
-            <PieChart>
-              <Pie
-                data={chartData}
-                dataKey="displayValue"
-                nameKey="name"
-                innerRadius={35}
-                outerRadius={51}
-                paddingAngle={3}
-                cornerRadius={5}
-                stroke="none"
-                isAnimationActive={true}
-              >
-                {chartData.map((entry, idx) => (
-                  <Cell
-                    key={entry.name}
-                    fill={totalSum > 0 ? COLORS[idx % COLORS.length] : "#E2E8F0"}
-                  />
-                ))}
-              </Pie>
-              <Tooltip
-                formatter={(val) => formatINR(Number(val) || 0)}
-                contentStyle={{
-                  backgroundColor: "#FFFFFF",
-                  borderColor: "#E2E8F0",
-                  borderRadius: "10px",
-                  color: "#0F172A",
-                  fontSize: "11px",
-                  boxShadow: "0 4px 12px rgba(11, 19, 43, 0.12)",
-                }}
+      {/* Sleek Segmented Distribution Bar */}
+      <div className="h-2.5 w-full rounded-full overflow-hidden flex bg-[#F1F5F9]">
+        {totalSum > 0 ? (
+          items.map((item) => {
+            const pct = (item.value / totalSum) * 100;
+            if (pct <= 0) return null;
+            return (
+              <div
+                key={item.label}
+                style={{ width: `${Math.max(pct, 4)}%`, backgroundColor: item.color }}
+                className="h-full first:rounded-l-full last:rounded-r-full transition-all duration-500"
               />
-            </PieChart>
-          </ResponsiveContainer>
-          <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
-            <span className="text-[10px] font-medium text-[#64748B]">Today</span>
-            <span className="text-[11px] font-bold text-[#0F172A] tabular-nums">
-              {formatINR(todayCommission)}
-            </span>
-          </div>
-        </div>
+            );
+          })
+        ) : (
+          <div className="w-full h-full bg-[#E2E8F0]" />
+        )}
+      </div>
 
-        <div className="flex-1 space-y-1.5 min-w-0">
-          {rawData.map((item, idx) => (
-            <div
-              key={item.name}
-              className="flex items-center justify-between gap-2 text-xs px-2.5 py-1.5 rounded-xl bg-[#F5F6FA]"
-            >
-              <div className="flex items-center gap-2 min-w-0">
-                <span
-                  className="w-2.5 h-2.5 rounded-full shrink-0"
-                  style={{ backgroundColor: COLORS[idx] }}
-                />
-                <span className="text-[#303B4D] font-medium truncate">{item.name}</span>
-              </div>
-              <span
-                className={`font-bold tabular-nums shrink-0 ${
-                  idx === 3 ? "text-[#16A34A]" : "text-[#071940]"
-                }`}
-              >
-                {idx === 3 ? `+${formatINR(item.value)}` : formatINR(item.value)}
-              </span>
-            </div>
-          ))}
-        </div>
+      {/* 2x2 Structured Financial Metric Grid */}
+      <div className="grid grid-cols-2 gap-2.5">
+        {items.map((item) => (
+          <div
+            key={item.label}
+            style={{ borderLeftColor: item.color }}
+            className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-l-[3px] px-3 py-2.5"
+          >
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-[#7B8492] truncate">
+              {item.label}
+            </p>
+            <p className={`text-[13px] font-bold tabular-nums mt-0.5 ${item.textCls}`}>
+              {item.prefix}
+              {formatINR(item.value)}
+            </p>
+          </div>
+        ))}
       </div>
     </div>
   );

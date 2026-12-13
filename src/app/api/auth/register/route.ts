@@ -68,7 +68,7 @@ export async function POST(request: Request) {
     await prisma.notification.create({
       data: {
         userId: user.id,
-        title: "Welcome to WatchPay",
+        title: "Welcome to 1XPay",
         message: `Your account (${uid}) has been created. Link an account to start earning.`,
         category: "SYSTEM",
       },

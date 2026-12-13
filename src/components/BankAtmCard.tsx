@@ -47,7 +47,7 @@ function formatCardDigits(accountNumber?: string | null): string {
 
 export function BankAtmCard({
   account,
-  fallbackHolder = "WatchPay Member",
+  fallbackHolder = "1XPay Member",
   compact = false,
   className = "",
 }: {

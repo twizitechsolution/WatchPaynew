@@ -76,7 +76,7 @@ export default function LoginPage() {
       },
       {
         role: "admin",
-        text: "Thank you for contacting WatchPay Support. An agent will review your request shortly.",
+        text: "Thank you for contacting 1XPay Support. An agent will review your request shortly.",
         time: now,
       },
     ]);
@@ -96,7 +96,7 @@ export default function LoginPage() {
       <div>
         <AuthHeroBanner
           iconSrc="/assets/img/icons/shortcut-vip.jpg"
-          iconAlt="WatchPay Secure Vault"
+          iconAlt="1XPay Secure Vault"
           eyebrow="Merchant Banking Portal"
           title="Welcome Back"
           subtitle="Sign in to manage linked cards & settlements"
@@ -201,7 +201,7 @@ export default function LoginPage() {
         <div className="fixed bottom-20 right-5 z-50 w-[320px] max-w-[calc(100vw-2.5rem)] rounded-xl bg-white border border-[#E2E8F0] shadow-xl overflow-hidden">
           <div className="px-4 py-3 bg-[#0F172A] text-white flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold">WatchPay Support</p>
+              <p className="text-sm font-semibold">1XPay Support</p>
               <p className="text-[11px] text-slate-300">Help Desk</p>
             </div>
             <button type="button" onClick={() => setChatOpen(false)} className="text-slate-300 hover:text-white">

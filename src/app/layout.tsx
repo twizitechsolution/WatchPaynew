@@ -3,8 +3,8 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ToastProvider";
 
 export const metadata: Metadata = {
-  title: "WatchPay",
-  description: "WatchPay Mobile Fintech & Automated Settlement App",
+  title: "1XPay",
+  description: "1XPay Mobile Fintech & Automated Settlement App",
 };
 
 export const viewport: Viewport = {

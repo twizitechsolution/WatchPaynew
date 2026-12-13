@@ -229,6 +229,17 @@ export default function AdminDashboardPage() {
   const [editNewPassword, setEditNewPassword] = useState("");
   const [savingUser, setSavingUser] = useState(false);
 
+  // Add New User Modal
+  const [addUserOpen, setAddUserOpen] = useState(false);
+  const [newUid, setNewUid] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newMobile, setNewMobile] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newBalance, setNewBalance] = useState("0");
+  const [newActivated, setNewActivated] = useState(false);
+  const [addUserErr, setAddUserErr] = useState("");
+  const [addingUser, setAddingUser] = useState(false);
+
   // Inspect Account Modal
   const [inspectAccount, setInspectAccount] = useState<AdminAccount | null>(null);
 
@@ -338,6 +349,41 @@ export default function AdminDashboardPage() {
       }
     } finally {
       setSavingUser(false);
+    }
+  }
+
+  async function handleCreateUser(e: React.FormEvent) {
+    e.preventDefault();
+    setAddUserErr("");
+    setAddingUser(true);
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          uid: newUid.trim() || undefined,
+          name: newName.trim(),
+          mobile: newMobile.trim(),
+          password: newPassword,
+          availableBalance: Number(newBalance) || 0,
+          isActivated: newActivated,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setAddUserErr(json.message || "Failed to add user");
+        return;
+      }
+      setAddUserOpen(false);
+      setNewUid("");
+      setNewName("");
+      setNewMobile("");
+      setNewPassword("");
+      setNewBalance("0");
+      setNewActivated(false);
+      await loadAll();
+    } finally {
+      setAddingUser(false);
     }
   }
 
@@ -594,10 +640,11 @@ export default function AdminDashboardPage() {
       {/* Desktop Left Sidebar */}
       <aside className="hidden lg:flex lg:flex-col w-64 bg-[#071940] text-white shrink-0 sticky top-0 h-screen border-r border-[#0F2A5C]">
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
-          <div className="flex items-center gap-2">
-            <span className="text-[18px] font-black tracking-tight text-white">WATCH</span>
-            <span className="text-[18px] font-black tracking-tight text-[#38BDF8]">PAY</span>
-          </div>
+          <img
+            src="/assets/img/1xpay-logo.png"
+            alt="1XPay"
+            className="h-6 w-auto object-contain"
+          />
           <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold tracking-wider uppercase text-blue-200">
             Admin
           </span>
@@ -652,7 +699,11 @@ export default function AdminDashboardPage() {
           <div className="fixed inset-0 bg-slate-900/50" onClick={() => setMobileNavOpen(false)} />
           <aside className="relative z-10 w-64 bg-[#071940] text-white flex flex-col h-full">
             <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
-              <span className="font-black text-base">WATCH PAY ADMIN</span>
+              <img
+                src="/assets/img/1xpay-logo.png"
+                alt="1XPay"
+                className="h-5 w-auto object-contain"
+              />
               <button
                 type="button"
                 onClick={() => setMobileNavOpen(false)}
@@ -710,7 +761,7 @@ export default function AdminDashboardPage() {
             <div>
               <h1 className="text-base font-bold text-[#071940]">{activeTitle}</h1>
               <p className="text-[11px] text-[#7B8492] hidden sm:block">
-                WatchPay Financial Operations &amp; Gateway Control
+                1XPay Financial Operations &amp; Gateway Control
               </p>
             </div>
           </div>
@@ -957,6 +1008,17 @@ export default function AdminDashboardPage() {
                           {f}
                         </button>
                       ))}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAddUserErr("");
+                          setAddUserOpen(true);
+                        }}
+                        className="h-9 px-3.5 rounded-xl bg-[#0875D1] text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer hover:bg-[#071940] transition ml-1"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Add User
+                      </button>
                     </div>
                   </div>
 
@@ -1861,6 +1923,128 @@ export default function AdminDashboardPage() {
                 className="h-10 px-4 rounded-xl bg-[#071940] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
               >
                 {savingUser ? "Saving..." : "Save Changes"}
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* Add New User Modal */}
+      {addUserOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <form
+            onSubmit={handleCreateUser}
+            className="w-full max-w-md rounded-3xl bg-white border border-[#ECEFF4] shadow-xl overflow-hidden"
+          >
+            <div className="px-5 py-4 bg-[#071940] text-white flex items-center justify-between">
+              <div>
+                <h3 className="text-sm font-bold">Add New User</h3>
+                <p className="text-[11px] text-blue-200">Create a new 1XPay member account</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAddUserOpen(false)}
+                className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-3 text-xs">
+              {addUserErr && (
+                <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-[#DC2626] font-semibold">
+                  {addUserErr}
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[#303B4D] mb-1">
+                    User ID (Optional)
+                  </label>
+                  <input
+                    type="text"
+                    value={newUid}
+                    onChange={(e) => setNewUid(e.target.value.toUpperCase())}
+                    placeholder="Auto if blank"
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#303B4D] mb-1">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    maxLength={10}
+                    value={newMobile}
+                    onChange={(e) => setNewMobile(e.target.value.replace(/\D/g, "").slice(0, 10))}
+                    placeholder="10-digit mobile"
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] font-mono"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="block font-semibold text-[#303B4D] mb-1">Full Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Enter full name"
+                  className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4]"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-[#303B4D] mb-1">Password *</label>
+                  <input
+                    type="text"
+                    required
+                    minLength={6}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder="Min 6 chars"
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4]"
+                  />
+                </div>
+                <div>
+                  <label className="block font-semibold text-[#303B4D] mb-1">
+                    Initial Balance (₹)
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    value={newBalance}
+                    onChange={(e) => setNewBalance(e.target.value)}
+                    className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] font-mono"
+                  />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 font-semibold cursor-pointer pt-1">
+                <input
+                  type="checkbox"
+                  checked={newActivated}
+                  onChange={(e) => setNewActivated(e.target.checked)}
+                />
+                Mark Account Activated
+              </label>
+            </div>
+
+            <div className="px-5 py-4 bg-[#F8FAFC] border-t border-[#ECEFF4] flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAddUserOpen(false)}
+                className="h-10 px-4 rounded-xl border border-[#ECEFF4] bg-white text-xs font-bold cursor-pointer"
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={addingUser}
+                className="h-10 px-4 rounded-xl bg-[#071940] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+              >
+                {addingUser ? "Creating..." : "Create User"}
               </button>
             </div>
           </form>

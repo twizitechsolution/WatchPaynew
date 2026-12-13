@@ -4,7 +4,7 @@ test.describe("WatchPay E2E Verification", () => {
   test("unauthenticated /user redirects to /login", async ({ page }) => {
     await page.goto("/user");
     await expect(page).toHaveURL(/\/login/);
-    await expect(page.getByText("WATCHPAY")).toBeVisible();
+    await expect(page.getByAltText("1XPay", { exact: true })).toBeVisible();
   });
 
   test("invalid login shows error message", async ({ page }) => {
