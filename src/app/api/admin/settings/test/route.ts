@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
-import { getWatchPaySettings, watchpaySign } from "@/lib/watchpay";
+import { formatKolkataDate, getWatchPaySettings, watchpaySign } from "@/lib/watchpay";
 
 export async function POST(request: Request) {
   const admin = await getCurrentUser();
@@ -14,6 +14,7 @@ export async function POST(request: Request) {
   const baseUrl = String(body.watchpay_base_url || saved.baseUrl || "").trim().replace(/\/+$/, "");
   const mchId = String(body.watchpay_mch_id || saved.mchId || "").trim();
   const payinKey = String(body.watchpay_payin_key || saved.payinKey || "").trim();
+  const payType = String(body.watchpay_pay_type || saved.payType || "101").trim() || "101";
 
   if (!baseUrl || !mchId || !payinKey) {
     return NextResponse.json(
@@ -27,30 +28,28 @@ export async function POST(request: Request) {
 
   const probeOrder = `TEST_PROBE_${Date.now()}`;
   const payload: Record<string, string> = {
+    version: "1.0",
     mch_id: mchId,
     mch_order_no: probeOrder,
+    pay_type: payType,
+    trade_amount: "0",
+    order_date: formatKolkataDate(),
+    goods_name: "Gateway Connection Test",
     sign_type: "MD5",
   };
   payload.sign = watchpaySign(payload, payinKey);
 
+  const usedEndpoint = `${baseUrl}/pay/web`;
+
   try {
-    const endpoints = [`${baseUrl}/pay/query`, `${baseUrl}/query/pay`];
-    let res: Response | null = null;
-    let usedEndpoint = endpoints[0];
+    const res = await fetch(usedEndpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams(payload).toString(),
+      signal: AbortSignal.timeout(5000),
+    });
 
-    for (const url of endpoints) {
-      usedEndpoint = url;
-      const attempt = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams(payload).toString(),
-        signal: AbortSignal.timeout(5000),
-      });
-      res = attempt;
-      if (attempt.status !== 404) break;
-    }
-
-    const text = res ? await res.text() : "";
+    const text = await res.text();
     let parsed: unknown = null;
     try {
       parsed = JSON.parse(text);
@@ -59,19 +58,20 @@ export async function POST(request: Request) {
     }
 
     return NextResponse.json({
-      success: Boolean(res?.ok),
+      success: res.ok,
       endpoint: usedEndpoint,
-      httpStatus: res?.status || 0,
+      httpStatus: res.status,
       signedWith: payload.sign.slice(0, 8) + "...",
       gatewayResponse: parsed,
-      message: res?.ok
+      message: res.ok
         ? `Gateway reachable (HTTP ${res.status})`
-        : `Gateway returned HTTP ${res?.status || 0}`,
+        : `Gateway returned HTTP ${res.status}`,
     });
   } catch (err) {
     return NextResponse.json(
       {
         success: false,
+        endpoint: usedEndpoint,
         message: err instanceof Error ? err.message : "Network error connecting to WatchPay gateway",
       },
       { status: 502 }
