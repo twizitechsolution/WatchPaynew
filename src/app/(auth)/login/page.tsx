@@ -95,11 +95,8 @@ export default function LoginPage() {
     <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col justify-between pb-6">
       <div>
         <AuthHeroBanner
-          iconSrc="/assets/img/icons/shortcut-vip.jpg"
-          iconAlt="1XPay Secure Vault"
-          eyebrow="Merchant Banking Portal"
-          title="Welcome Back"
-          subtitle="Sign in to manage linked cards & settlements"
+          title="Smart Settlement & Payouts"
+          subtitle="Automated bank, UPI & USDT collections with 24/7 payouts"
           badgeLabel="256-Bit SSL"
         />
 

@@ -16,102 +16,74 @@ const BANKING_PARTNERS = [
 ];
 
 export function AuthHeroBanner({
-  iconSrc,
-  iconAlt,
-  eyebrow,
   title,
   subtitle,
   badgeLabel = "256-Bit SSL",
 }: {
-  iconSrc: string;
-  iconAlt: string;
-  eyebrow: string;
+  iconSrc?: string;
+  iconAlt?: string;
+  eyebrow?: string;
   title: string;
   subtitle: string;
   badgeLabel?: string;
 }) {
   return (
     <div
-      className="px-4 pt-5 pb-12 text-white relative overflow-hidden rounded-b-[30px]"
+      className="px-5 pt-5 pb-12 text-white relative overflow-hidden rounded-b-[28px]"
       style={{
         backgroundImage:
-          "linear-gradient(145deg, rgba(7,25,64,0.92), rgba(8,117,209,0.82)), url('/assets/img/cards/atm-navy.jpg')",
+          "linear-gradient(145deg, rgba(7,25,64,0.95), rgba(8,117,209,0.86)), url('/assets/img/cards/atm-navy.jpg')",
         backgroundSize: "cover",
         backgroundPosition: "center",
       }}
     >
-      {/* Top Integrated Brand & Status Strip */}
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex items-center gap-2">
-          <img
-            src="/assets/img/1xpay-logo.png"
-            alt="1XPay"
-            className="h-6 w-auto object-contain"
-          />
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-400/20 border border-emerald-300/30 text-emerald-200 text-[10px] font-bold">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-            LIVE
-          </span>
-        </div>
-        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-blue-100 text-[10px] font-semibold">
+      {/* Clean Executive Brand Header */}
+      <div className="flex items-center justify-between mb-6">
+        <img
+          src="/assets/img/1xpay-logo.png"
+          alt="1XPay"
+          className="h-6 w-auto object-contain"
+        />
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-blue-100 text-[10px] font-semibold tracking-wide">
           <ShieldCheck className="w-3 h-3 text-[#38BDF8]" />
           {badgeLabel}
         </span>
       </div>
 
-      {/* Main Hero Title with Framed 3D Banking Emblem */}
-      <div className="flex items-center gap-3.5">
-        <div className="w-14 h-14 rounded-2xl p-0.5 bg-gradient-to-br from-white/40 to-white/10 shadow-lg shrink-0">
-          <img
-            src={iconSrc}
-            alt={iconAlt}
-            className="w-full h-full rounded-[14px] object-cover"
-          />
-        </div>
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-[#7DD3FC]">
-            {eyebrow}
-          </p>
-          <h1 className="text-[22px] font-bold tracking-tight leading-tight mt-0.5">{title}</h1>
-          <p className="text-[12px] text-blue-100/85 mt-0.5">{subtitle}</p>
-        </div>
+      {/* Clean Investment / Settlement Headline */}
+      <div className="space-y-1">
+        <h1 className="text-[22px] font-bold tracking-tight leading-snug text-white">
+          {title}
+        </h1>
+        <p className="text-[12.5px] text-blue-100/80 leading-relaxed">
+          {subtitle}
+        </p>
       </div>
 
-      {/* Realistic 3D-Icon Banking & Settlement Feature Cards */}
-      <div className="mt-5 grid grid-cols-3 gap-2.5">
-        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm px-2 py-2.5 flex flex-col items-center text-center shadow-inner">
-          <img
-            src="/assets/img/icons/shortcut-deposit.jpg"
-            alt="12% Commission"
-            className="w-9 h-9 rounded-xl object-cover shadow-md border border-white/25 mb-1.5"
-          />
-          <p className="text-[13px] font-extrabold text-white leading-none">12%</p>
-          <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
+      {/* Institutional Trading-Style Metrics Strip */}
+      <div className="mt-5 rounded-2xl bg-white/[0.08] border border-white/15 backdrop-blur-sm px-3 py-3 grid grid-cols-3 divide-x divide-white/15 text-center">
+        <div className="px-1">
+          <p className="text-[15px] font-extrabold text-white tracking-tight tabular-nums leading-none">
+            12–15%
+          </p>
+          <p className="text-[10px] font-medium text-blue-100/75 mt-1.5">
             Commission
           </p>
         </div>
-
-        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm px-2 py-2.5 flex flex-col items-center text-center shadow-inner">
-          <img
-            src="/assets/img/icons/action-run.jpg"
-            alt="24/7 Live Payouts"
-            className="w-9 h-9 rounded-xl object-cover shadow-md border border-white/25 mb-1.5"
-          />
-          <p className="text-[13px] font-extrabold text-emerald-300 leading-none">24/7</p>
-          <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
-            Live Payouts
+        <div className="px-1">
+          <p className="text-[15px] font-extrabold text-[#4ADE80] tracking-tight tabular-nums leading-none">
+            24/7
+          </p>
+          <p className="text-[10px] font-medium text-blue-100/75 mt-1.5">
+            Auto Payouts
           </p>
         </div>
-
-        <div className="rounded-2xl bg-white/10 border border-white/15 backdrop-blur-sm px-2 py-2.5 flex flex-col items-center text-center shadow-inner">
-          <img
-            src="/assets/img/icons/shortcut-withdraw.jpg"
-            alt="Instant UPI & IMPS"
-            className="w-9 h-9 rounded-xl object-cover shadow-md border border-white/25 mb-1.5"
-          />
-          <p className="text-[13px] font-extrabold text-white leading-none">Instant</p>
-          <p className="text-[9px] font-semibold uppercase tracking-wider text-blue-100/80 mt-1">
-            UPI &amp; IMPS
+        <div className="px-1">
+          <p className="text-[15px] font-extrabold text-[#7DD3FC] tracking-tight leading-none">
+            Instant
+          </p>
+          <p className="text-[10px] font-medium text-blue-100/75 mt-1.5">
+            UPI &middot; IMPS &middot; USDT
           </p>
         </div>
       </div>
@@ -183,7 +155,7 @@ export function AuthBankingFooter() {
         </div>
       </div>
 
-      {/* Bank-Grade Security & Settlement Architecture with 3D Image Icons */}
+      {/* Bank-Grade Security & Settlement Architecture */}
       <div className="bg-white rounded-[18px] border border-[#ECEFF4] shadow-[0_4px_16px_rgba(7,25,64,0.04)] p-3.5">
         <div className="grid grid-cols-3 gap-2.5">
           <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] border-t-2 border-t-[#0875D1] p-2.5 flex flex-col items-center text-center">
@@ -219,7 +191,7 @@ export function AuthBankingFooter() {
       </div>
 
       <p className="text-center text-[11px] text-[#7B8492] pb-2">
-        Merchant Settlement Network &middot; Regulated &amp; Encrypted
+        1XPay Settlement Network &middot; Regulated &amp; Encrypted
       </p>
     </div>
   );

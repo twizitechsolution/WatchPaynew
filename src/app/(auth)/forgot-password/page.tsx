@@ -61,11 +61,8 @@ export default function ForgotPasswordPage() {
   return (
     <div className="wp-mobile-frame bg-[#F5F6FA] min-h-screen flex flex-col pb-6">
       <AuthHeroBanner
-        iconSrc="/assets/img/icons/shortcut-vip.jpg"
-        iconAlt="Reset Password"
-        eyebrow="Security Verification"
-        title="Reset Password"
-        subtitle="Verify your registered mobile number via OTP"
+        title="Reset Account Password"
+        subtitle="Verify your registered mobile number to restore access"
         badgeLabel="Account Recovery"
       />
 

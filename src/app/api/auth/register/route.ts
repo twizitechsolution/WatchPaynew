@@ -15,28 +15,13 @@ export async function POST(request: Request) {
       );
     }
 
-    const { name, mobile, password, ref, otp } = parsed.data;
+    const { name, mobile, password, ref } = parsed.data;
 
     const existing = await prisma.user.findUnique({ where: { mobile } });
     if (existing) {
       return NextResponse.json(
         { success: false, message: "Mobile number is already registered" },
         { status: 409 }
-      );
-    }
-
-    if (!otp) {
-      return NextResponse.json({
-        success: true,
-        otpRequired: true,
-        message: "Verification OTP sent to your registered mobile number.",
-      });
-    }
-
-    if (otp !== "123456") {
-      return NextResponse.json(
-        { success: false, message: "Invalid verification OTP. Please try again." },
-        { status: 400 }
       );
     }
 
@@ -78,6 +63,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
+      message: "Thank you for registration",
       user: { id: user.id, uid: user.uid, name: user.name, mobile: user.mobile },
     });
   } catch (err) {
