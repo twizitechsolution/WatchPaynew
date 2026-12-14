@@ -205,11 +205,11 @@ body {
   cursor: pointer;
 }
 .sms-card {
-  background: #ffffff;
+  background: #06080D;
   overflow: hidden;
 }
 .sms-body {
-  padding: 14px 16px 10px;
+  padding: 14px 16px 12px;
 }
 .sms-bank-row {
   display: flex;
@@ -218,26 +218,25 @@ body {
 }
 img.sms-bank-logo {
   display: block;
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background: #ffffff;
-  border: 1px solid #E2E8F0;
-  padding: 3px;
+  border: 1px solid #334155;
+  padding: 2px;
   object-fit: contain;
   object-position: center;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.08);
   flex-shrink: 0;
 }
 .sms-bank-name {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
-  color: #0F172A;
+  color: #FFFFFF;
   display: inline-flex;
   align-items: center;
 }
 .sms-credit-row {
-  margin-top: 10px;
+  margin-top: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -246,28 +245,28 @@ img.sms-bank-logo {
 .sms-credit {
   font-size: 22px;
   font-weight: 800;
-  color: #16A34A;
+  color: #22C55E;
   line-height: 1.2;
 }
 .sms-credited-pill {
   padding: 3px 9px;
   border-radius: 9999px;
-  background: #EAF9F0;
-  color: #15803D;
+  background: rgba(34, 197, 94, 0.16);
+  color: #4ADE80;
   font-size: 11px;
   font-weight: 700;
 }
 .sms-debit {
   font-size: 22px;
   font-weight: 800;
-  color: #DC2626;
+  color: #FB923C;
   line-height: 1.2;
 }
 .sms-debited-pill {
   padding: 3px 9px;
   border-radius: 9999px;
-  background: #FEF2F2;
-  color: #DC2626;
+  background: rgba(251, 146, 60, 0.16);
+  color: #FB923C;
   font-size: 11px;
   font-weight: 700;
 }
@@ -275,26 +274,23 @@ img.sms-bank-logo {
   margin-top: 6px;
   font-size: 13.5px;
   line-height: 1.45;
-  color: #475569;
+  color: #CBD5E1;
 }
 .sms-text b {
-  color: #0F172A;
+  color: #FFFFFF;
 }
 .sms-ai {
-  margin-top: 8px;
+  margin-top: 9px;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 3px 9px;
-  border-radius: 9999px;
-  background: #F1F5F9;
-  font-size: 11.5px;
-  font-weight: 600;
-  color: #0087FF;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #94A3B8;
 }
 .sms-actions {
-  background: #F8FAFC;
-  border-top: 1px solid #E2E8F0;
+  background: #0F172A;
+  border-top: 1px solid #1E293B;
 }
 .sms-act {
   width: 100%;
@@ -303,11 +299,11 @@ img.sms-bank-logo {
   padding: 11px 8px;
   font-size: 13.5px;
   font-weight: 700;
-  color: #0087FF;
+  color: #93C5FD;
   cursor: pointer;
 }
 .sms-act:hover {
-  background: rgba(0, 135, 255, 0.06);
+  background: rgba(147, 197, 253, 0.08);
 }
 
 /* UPI / Paytm Banner Notification Popup (.paytm-toast) */

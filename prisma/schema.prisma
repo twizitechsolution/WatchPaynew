@@ -107,6 +107,7 @@ model Transaction {
   linkedAccount   LinkedAccount? @relation(fields: [linkedAccountId], references: [id], onDelete: SetNull)
   type            String         // CREDIT | DEBIT | WITHDRAWAL | COMMISSION | DEPOSIT
   title           String
+  counterparty    String?
   amount          Float
   orderAmount     Float?
   commissionRate  Float?

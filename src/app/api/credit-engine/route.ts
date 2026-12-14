@@ -247,6 +247,7 @@ export async function POST() {
         linkedAccountId: picked.id,
         type: isDebit ? "DEBIT" : "CREDIT",
         title: txTitle,
+        counterparty: senderName,
         amount: isDebit ? amount : commission,
         orderAmount: amount,
         commissionRate: isDebit ? null : ratePct,

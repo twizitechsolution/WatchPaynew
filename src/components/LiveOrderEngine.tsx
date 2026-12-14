@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { Check } from "lucide-react";
+import { Check, Sparkles } from "lucide-react";
 import { getOfficialBankLogo, getOfficialUpiLogo } from "@/lib/indianBanks";
 import { getCryptoWalletLogo } from "@/lib/cryptoWallets";
 
@@ -76,8 +76,14 @@ function resolveAssociatedUpiApp(credit: LiveCreditItem): string {
   return DEFAULT_BANK_UPI_APPS[idx];
 }
 
-export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
-  const [isRunning, setIsRunning] = useState(initialStatus === "ACTIVE");
+export function LiveOrderEngine({
+  initialStatus,
+  externalOnly = false,
+}: {
+  initialStatus: string;
+  externalOnly?: boolean;
+}) {
+  const [isRunning, setIsRunning] = useState(!externalOnly && initialStatus === "ACTIVE");
   const [popup, setPopup] = useState<ActivePopup | null>(null);
 
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -209,8 +215,8 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
   }
 
   useEffect(() => {
-    setIsRunning(initialStatus === "ACTIVE");
-  }, [initialStatus]);
+    setIsRunning(!externalOnly && initialStatus === "ACTIVE");
+  }, [initialStatus, externalOnly]);
 
   const triggerOrderSequence = (credit: LiveCreditItem) => {
     const seqId = ++sequenceVersionRef.current;
@@ -299,7 +305,18 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
   }, []);
 
   useEffect(() => {
-    if (!isRunning) {
+    const onExternalNotify = (e: Event) => {
+      const detail = (e as CustomEvent<LiveCreditItem>).detail;
+      if (detail) {
+        triggerOrderSequence(detail);
+      }
+    };
+    window.addEventListener("wp:trigger-notification", onExternalNotify);
+    return () => window.removeEventListener("wp:trigger-notification", onExternalNotify);
+  }, []);
+
+  useEffect(() => {
+    if (externalOnly || !isRunning) {
       if (pollTimerRef.current) clearTimeout(pollTimerRef.current);
       return;
     }
@@ -398,15 +415,12 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
                       <Check className="w-2.5 h-2.5 stroke-[3]" />
                     </span>
                   </div>
-                  <p className="text-[11px] text-[#64748B] font-medium leading-tight">
-                    Verified Business &middot; Banking SMS
-                  </p>
                 </div>
               </div>
 
               <div className="sms-credit-row">
                 <span className={isDebit ? "sms-debit" : "sms-credit"}>
-                  {isDebit ? "-" : "+"} ₹{credit.amount.toLocaleString("en-IN")}.00
+                  {isDebit ? "-" : "+"} ₹{credit.amount.toLocaleString("en-IN")}
                 </span>
                 <span className={isDebit ? "sms-debited-pill" : "sms-credited-pill"}>
                   {isDebit ? "Debited" : "Credited"}
@@ -417,30 +431,32 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
                 {isDebit ? (
                   credit.account_number ? (
                     <>
-                      Dear Customer, INR{" "}
-                      <b>{credit.amount.toLocaleString("en-IN")}.00</b> debited from A/c{" "}
-                      <b>XX{credit.last4}</b> via UPI to <b>{credit.sender_name}</b>.
+                      UPI Transfer to <b>{credit.sender_name}</b> from{" "}
+                      <b>Account {credit.last4}</b>
                     </>
                   ) : (
                     <>
-                      Paid <b>₹{credit.amount.toLocaleString("en-IN")}.00</b> to{" "}
-                      <b>{credit.sender_name}</b> from UPI{" "}
-                      <b>{credit.upi_id || credit.last4}</b>.
+                      UPI Transfer to <b>{credit.sender_name}</b> from{" "}
+                      <b>{credit.upi_id || credit.last4}</b>
                     </>
                   )
                 ) : credit.account_number ? (
                   <>
-                    A/c <b>XX{credit.last4}</b> credited with INR{" "}
-                    <b>{credit.amount.toLocaleString("en-IN")}.00</b> via UPI from{" "}
-                    <b>{credit.sender_name}</b>.
+                    UPI Transfer from <b>{credit.sender_name}</b> to{" "}
+                    <b>Account {credit.last4}</b>
                   </>
                 ) : (
                   <>
-                    Received <b>₹{credit.amount.toLocaleString("en-IN")}.00</b> from{" "}
-                    <b>{credit.sender_name}</b> to UPI <b>{credit.upi_id || credit.last4}</b>.
+                    UPI Transfer from <b>{credit.sender_name}</b> to{" "}
+                    <b>{credit.upi_id || credit.last4}</b>
                   </>
                 )}
               </p>
+
+              <div className="sms-ai">
+                <Sparkles className="w-3.5 h-3.5 text-[#60A5FA]" />
+                <span>AI summary</span>
+              </div>
             </div>
 
             <div className="sms-actions">

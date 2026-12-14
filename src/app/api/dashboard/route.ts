@@ -227,6 +227,7 @@ export async function POST(request: Request) {
           linkedAccountId: picked?.id ?? null,
           type: "DEBIT",
           title: settleTitle,
+          counterparty: "Settlement Desk",
           amount: chunk,
           orderAmount: chunk,
           direction: "OUT",
