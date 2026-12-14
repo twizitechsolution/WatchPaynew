@@ -38,11 +38,11 @@ export function AuthHeroBanner({
       }}
     >
       {/* Clean Executive Brand Header */}
-      <div className="flex items-center justify-between mb-6">
+      <div className="flex items-center justify-between mb-6 gap-3">
         <img
           src="/assets/img/1xpay-logo.png"
           alt="1XPay"
-          className="h-6 w-auto object-contain"
+          className="h-7 w-auto object-contain shrink-0"
         />
         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-blue-100 text-[10px] font-semibold tracking-wide">
           <ShieldCheck className="w-3 h-3 text-[#38BDF8]" />

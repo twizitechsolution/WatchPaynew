@@ -58,7 +58,7 @@ export default function AdminLoginPage() {
               <img
                 src="/assets/img/1xpay-logo.png"
                 alt="1XPay"
-                className="h-5 w-auto object-contain mb-0.5"
+                className="h-7 w-auto object-contain mb-0.5 shrink-0"
               />
               <h1 className="sr-only">1XPay Admin</h1>
               <p className="text-xs text-blue-100/80">Operations &amp; Management Portal</p>

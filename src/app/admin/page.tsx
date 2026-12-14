@@ -27,6 +27,7 @@ import {
   Download,
   Zap,
   Clock,
+  Percent,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -48,6 +49,7 @@ type Tab =
   | "transactions"
   | "withdrawals"
   | "api"
+  | "rates"
   | "tickets"
   | "popups";
 
@@ -204,6 +206,7 @@ const NAV_GROUPS: {
     label: "System & Config",
     items: [
       { id: "api", title: "API & Gateway", icon: Settings },
+      { id: "rates", title: "Commission Rates", icon: Percent },
       { id: "tickets", title: "Support Tickets", icon: MessageSquareText },
       { id: "popups", title: "Login Pop-ups", icon: ImageIcon },
     ],
@@ -702,7 +705,7 @@ export default function AdminDashboardPage() {
           <img
             src="/assets/img/1xpay-logo.png"
             alt="1XPay"
-            className="h-6 w-auto object-contain"
+            className="h-7 w-auto object-contain shrink-0"
           />
           <span className="px-2 py-0.5 rounded bg-white/10 text-[10px] font-bold tracking-wider uppercase text-blue-200">
             Admin
@@ -761,7 +764,7 @@ export default function AdminDashboardPage() {
               <img
                 src="/assets/img/1xpay-logo.png"
                 alt="1XPay"
-                className="h-5 w-auto object-contain"
+                className="h-7 w-auto object-contain shrink-0"
               />
               <button
                 type="button"
@@ -1775,6 +1778,67 @@ export default function AdminDashboardPage() {
                     </div>
                   </form>
                 </div>
+              )}
+
+              {/* COMMISSION RATES */}
+              {tab === "rates" && (
+                <form
+                  onSubmit={handleSaveCommissionRates}
+                  className="bg-white rounded-2xl border border-[#ECEFF4] p-5 space-y-4 shadow-xs"
+                >
+                  <div className="flex items-center justify-between border-b border-[#ECEFF4] pb-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-[#071940]">
+                        Account Type Commission Rates (%)
+                      </h2>
+                      <p className="text-xs text-[#7B8492] mt-0.5">
+                        Configure commission percentages per account type. Updates apply immediately to Add Account and live order earnings.
+                      </p>
+                    </div>
+                    {commRatesMsg && (
+                      <span className="text-xs font-semibold text-[#16A34A]">{commRatesMsg}</span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                    {(
+                      [
+                        ["SAVING", "Savings (%)"],
+                        ["CURRENT", "Current (%)"],
+                        ["CORPORATE", "Corporate (%)"],
+                        ["UPI", "UPI (%)"],
+                        ["USDT_TRC20", "USDT TRC20 (%)"],
+                        ["USDT_BEP20", "USDT BEP20 (%)"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div key={key}>
+                        <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                          {label}
+                        </label>
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.1"
+                          required
+                          value={commRates[key] ?? "12"}
+                          onChange={(e) =>
+                            setCommRates((prev) => ({ ...prev, [key]: e.target.value }))
+                          }
+                          className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-sm font-bold text-[#071940]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingCommRates}
+                      className="h-10 px-4 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60"
+                    >
+                      {savingCommRates ? "Saving..." : "Save Commission Rates"}
+                    </button>
+                  </div>
+                </form>
               )}
 
               {/* SUPPORT TICKETS */}
