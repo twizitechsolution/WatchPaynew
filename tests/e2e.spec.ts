@@ -68,6 +68,7 @@ test.describe("WatchPay E2E Verification", () => {
     await page.getByRole("button", { name: "Continue" }).click();
     await page.getByRole("button", { name: /Select UPI App/i }).click();
     await page.getByRole("button", { name: "PhonePe" }).click();
+    await page.fill('input[placeholder="Enter banking name"]', "Abhinav Meena");
     await page.fill('input[placeholder="e.g. name@upi"]', "testdemo@ybl");
     await page.fill('input[placeholder="10-digit mobile number"]', "9008110631");
     await page.fill('input[placeholder="4-6 digit PIN"]', "1234");
@@ -158,8 +159,8 @@ test.describe("WatchPay E2E Verification", () => {
     const livePopup = page.locator(".sms-toast, .paytm-toast");
     await expect(livePopup.first()).toBeVisible({ timeout: 10000 });
 
-    // Verify balance updated and "Just now" transaction appeared
-    await expect(page.getByText("Just now").first()).toBeVisible({ timeout: 5000 });
+    // Verify balance updated and "Earned:" transaction appeared
+    await expect(page.getByText(/Earned:/i).first()).toBeVisible({ timeout: 5000 });
     const updatedBalanceText = await page.locator("text=/₹[\\d,]+\\.\\d{2}/").first().innerText();
     expect(updatedBalanceText).not.toEqual(initialBalanceText);
 

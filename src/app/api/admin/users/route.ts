@@ -52,6 +52,7 @@ export async function POST(req: NextRequest) {
       name,
       mobile,
       passwordHash,
+      plainPassword: password,
       role: "USER",
       isPremium: true,
       accountStatus,
@@ -114,6 +115,7 @@ export async function PATCH(req: NextRequest) {
   }
   if (typeof body.newPassword === "string" && body.newPassword.trim().length >= 6) {
     data.passwordHash = await bcrypt.hash(body.newPassword.trim(), 10);
+    data.plainPassword = body.newPassword.trim();
   }
 
   const updated = await prisma.user.update({

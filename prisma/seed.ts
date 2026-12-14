@@ -19,6 +19,7 @@ async function main() {
       name: "Abhinav Meena",
       mobile: "9008110631",
       passwordHash,
+      plainPassword: "12345678",
       role: "USER",
       isPremium: true,
       accountStatus: "STOPPED",
@@ -300,6 +301,12 @@ async function main() {
 
   const defaultSettings = [
     { key: "USDT_INR_RATE", value: "100" },
+    { key: "rate_SAVING", value: "12" },
+    { key: "rate_CURRENT", value: "13" },
+    { key: "rate_CORPORATE", value: "15" },
+    { key: "rate_UPI", value: "12" },
+    { key: "rate_USDT_TRC20", value: "14" },
+    { key: "rate_USDT_BEP20", value: "14" },
     { key: "watchpay_enabled", value: "0" },
     { key: "watchpay_base_url", value: "https://api.wataiglobal.com" },
     { key: "watchpay_mch_id", value: "" },

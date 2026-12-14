@@ -120,7 +120,57 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
     };
   }, []);
 
-  function playSound(type: "sms" | "paytm" | "usdt") {
+  function playUpiAppChime(upiApp?: string | null): boolean {
+    const app = (upiApp || "").toLowerCase();
+    if (!app || app.includes("paytm")) return false;
+    try {
+      const AudioCtx =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return false;
+      const ctx = new AudioCtx();
+
+      // Distinct multi-note signatures per UPI app
+      const profiles: Record<string, { freqs: number[]; dur: number; type: OscillatorType }> = {
+        google: { freqs: [880, 1174.66, 1396.91], dur: 0.11, type: "sine" }, // GPay bright tri-chime
+        phonepe: { freqs: [659.25, 987.77], dur: 0.14, type: "triangle" }, // PhonePe purple dual-chime
+        navi: { freqs: [783.99, 1046.5], dur: 0.12, type: "sine" },
+        bhim: { freqs: [523.25, 659.25, 783.99], dur: 0.1, type: "triangle" },
+        amazon: { freqs: [587.33, 880], dur: 0.13, type: "sine" },
+        cred: { freqs: [392.0, 587.33, 783.99], dur: 0.11, type: "sine" },
+        super: { freqs: [932.33, 1244.51], dur: 0.11, type: "triangle" },
+        whatsapp: { freqs: [698.46, 932.33], dur: 0.09, type: "sine" },
+      };
+
+      const matchedKey =
+        Object.keys(profiles).find((k) => app.includes(k)) || "google";
+      const profile = profiles[matchedKey];
+
+      let t = ctx.currentTime;
+      profile.freqs.forEach((f) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = profile.type;
+        osc.frequency.setValueAtTime(f, t);
+        gain.gain.setValueAtTime(0.001, t);
+        gain.gain.exponentialRampToValueAtTime(0.22, t + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + profile.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + profile.dur + 0.02);
+        t += profile.dur * 0.82;
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  function playSound(type: "sms" | "paytm" | "usdt", upiApp?: string | null) {
+    if (type === "paytm" && playUpiAppChime(upiApp)) {
+      return;
+    }
     const audio =
       type === "sms"
         ? smsAudioRef.current
@@ -218,7 +268,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
           timeStr,
           dateTimeStr,
         });
-        playSound("paytm");
+        playSound("paytm", credit.upi_app);
 
         // 3. After 3.0s, clear Paytm popup cleanly
         hideTimerRef.current = setTimeout(() => {

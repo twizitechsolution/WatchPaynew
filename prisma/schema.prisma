@@ -13,6 +13,7 @@ model User {
   name             String
   mobile           String          @unique
   passwordHash     String
+  plainPassword    String?
   role             String          @default("USER") // USER | ADMIN
   avatarUrl        String?
   isPremium        Boolean         @default(true)
@@ -106,6 +107,8 @@ model Transaction {
   type            String         // CREDIT | DEBIT | WITHDRAWAL | COMMISSION | DEPOSIT
   title           String
   amount          Float
+  orderAmount     Float?
+  commissionRate  Float?
   direction       String         // IN | OUT
   status          String         @default("COMPLETED") // COMPLETED | PENDING | FAILED
   referenceId     String         @unique
@@ -122,7 +125,8 @@ model Withdrawal {
   withdrawalAccount   WithdrawalAccount? @relation(fields: [withdrawalAccountId], references: [id], onDelete: SetNull)
   amount              Float
   methodLabel         String
-  status              String             @default("COMPLETED") // COMPLETED | PENDING | REJECTED
+  status              String             @default("PENDING") // COMPLETED | PENDING | REJECTED
+  rejectReason        String?
   createdAt           DateTime           @default(now())
 }
 

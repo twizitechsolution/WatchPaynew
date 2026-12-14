@@ -41,7 +41,7 @@ export async function POST(request: Request) {
     const passwordHash = await bcrypt.hash(newPassword, 10);
     await prisma.user.update({
       where: { id: user.id },
-      data: { passwordHash },
+      data: { passwordHash, plainPassword: newPassword },
     });
 
     await prisma.auditLog.create({

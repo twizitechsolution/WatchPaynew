@@ -14,8 +14,9 @@ import {
   Award,
   Wallet,
   AlertCircle,
+  ArrowLeftRight,
 } from "lucide-react";
-import { formatINR, formatRelativeTime } from "@/lib/format";
+import { formatDateTime, formatINR } from "@/lib/format";
 import { PosterModal } from "@/components/PosterModal";
 import { DashboardChart } from "@/components/DashboardChart";
 import { BankAtmCard } from "@/components/BankAtmCard";
@@ -53,6 +54,8 @@ interface DashboardData {
     type: string;
     title: string;
     amount: number;
+    orderAmount?: number | null;
+    commissionRate?: number | null;
     direction: "IN" | "OUT";
     createdAt: string;
   }[];
@@ -505,31 +508,42 @@ export default function DashboardPage() {
           <div className="divide-y divide-[#ECEFF4]">
             {recentTransactions.map((tx) => {
               const isIn = tx.direction === "IN";
+              const grossAmount = isIn ? tx.orderAmount || tx.amount : tx.amount;
               return (
                 <div
                   key={tx.id}
                   className="px-4 py-3 flex items-center justify-between gap-3 hover:bg-[#F5F6FA]/60 transition"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={isIn ? "/assets/img/icons/tx-credit.svg" : "/assets/img/icons/tx-debit.svg"}
-                      alt={isIn ? "Credit" : "Debit"}
-                      className="w-10 h-10 rounded-xl shrink-0"
-                    />
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                        isIn ? "bg-[#EAF9F0] text-[#16A34A]" : "bg-[#FEF2F2] text-[#DC2626]"
+                      }`}
+                    >
+                      <ArrowLeftRight className="w-4 h-4" />
+                    </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-semibold text-[#303B4D] truncate">{tx.title}</p>
-                      <p className="text-[11px] text-[#7B8492]">
-                        {tx.type.toLowerCase()} &middot; {formatRelativeTime(tx.createdAt)}
+                      <p className="text-xs font-bold text-[#071940] truncate">{tx.title}</p>
+                      <p className="text-[11px] text-[#7B8492] mt-0.5">
+                        {formatDateTime(tx.createdAt)}
                       </p>
                     </div>
                   </div>
-                  <div
-                    className={`text-xs font-bold tabular-nums shrink-0 ${
-                      isIn ? "text-[#16A34A]" : "text-[#DC2626]"
-                    }`}
-                  >
-                    {isIn ? "+" : "-"}
-                    {formatINR(tx.amount)}
+                  <div className="text-right shrink-0">
+                    <p
+                      className={`text-xs font-bold tabular-nums ${
+                        isIn ? "text-[#16A34A]" : "text-[#DC2626]"
+                      }`}
+                    >
+                      {isIn ? "+" : "-"} {formatINR(grossAmount)}
+                    </p>
+                    <p
+                      className={`text-[10.5px] font-semibold tabular-nums mt-0.5 ${
+                        isIn ? "text-[#D97706]" : "text-[#B45309]"
+                      }`}
+                    >
+                      {isIn ? `Earned: ${formatINR(tx.amount)}` : "Debited / Sent"}
+                    </p>
                   </div>
                 </div>
               );

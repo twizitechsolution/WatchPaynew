@@ -45,6 +45,7 @@ export async function POST(request: Request) {
         name,
         mobile,
         passwordHash,
+        plainPassword: password,
         role: "USER",
         referredById,
       },

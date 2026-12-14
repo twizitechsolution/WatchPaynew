@@ -86,9 +86,10 @@ export async function POST(request: Request) {
         where: { id: user.id },
         data: {
           availableBalance: { decrement: amount },
-          totalWithdraw: { increment: amount },
         },
       });
+
+      const refId = `WP-WDR-${Date.now()}`;
 
       const withdrawal = await tx.withdrawal.create({
         data: {
@@ -96,7 +97,7 @@ export async function POST(request: Request) {
           withdrawalAccountId: account.id,
           amount,
           methodLabel,
-          status: "COMPLETED",
+          status: "PENDING",
         },
       });
 
@@ -104,19 +105,19 @@ export async function POST(request: Request) {
         data: {
           userId: user.id,
           type: "WITHDRAWAL",
-          title: `Withdrawal - ${methodLabel}`,
+          title: `Paid / Sent via ${methodLabel}`,
           amount,
           direction: "OUT",
-          status: "COMPLETED",
-          referenceId: `WP-WDR-${Date.now()}`,
+          status: "PENDING",
+          referenceId: refId,
         },
       });
 
       await tx.notification.create({
         data: {
           userId: user.id,
-          title: "Withdrawal Completed",
-          message: `₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} withdrawn to ${methodLabel}.`,
+          title: "Withdrawal Pending",
+          message: `Withdrawal request of ₹${amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} to ${methodLabel} is pending admin approval.`,
           category: "ACTIVITY",
         },
       });
@@ -128,10 +129,92 @@ export async function POST(request: Request) {
       success: true,
       availableBalance: result.updatedUser.availableBalance,
       withdrawal: result.withdrawal,
-      message: "Withdrawal processed successfully",
+      message: "Withdrawal request submitted (Pending Admin Approval)",
     });
   } catch (err) {
     console.error("Withdrawal error:", err);
     return NextResponse.json({ success: false, message: "Server error" }, { status: 500 });
   }
+}
+
+export async function PATCH(request: Request) {
+  const admin = await getCurrentUser();
+  if (!admin || admin.role !== "ADMIN") {
+    return NextResponse.json({ success: false, message: "Forbidden" }, { status: 403 });
+  }
+
+  const body = await request.json().catch(() => ({}));
+  const id = Number(body.id);
+  const status = body.status === "COMPLETED" ? "COMPLETED" : body.status === "REJECTED" ? "REJECTED" : null;
+  const rejectReason = typeof body.rejectReason === "string" ? body.rejectReason.trim() : "";
+
+  if (!id || !status) {
+    return NextResponse.json({ success: false, message: "Invalid request" }, { status: 400 });
+  }
+
+  const existing = await prisma.withdrawal.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ success: false, message: "Withdrawal not found" }, { status: 404 });
+  }
+  if (existing.status !== "PENDING") {
+    return NextResponse.json({ success: false, message: `Withdrawal is already ${existing.status}` }, { status: 400 });
+  }
+
+  await prisma.$transaction(async (tx) => {
+    await tx.withdrawal.update({
+      where: { id: existing.id },
+      data: {
+        status,
+        rejectReason: status === "REJECTED" ? rejectReason || "Rejected by Admin" : null,
+      },
+    });
+
+    if (status === "COMPLETED") {
+      await tx.user.update({
+        where: { id: existing.userId },
+        data: { totalWithdraw: { increment: existing.amount } },
+      });
+      await tx.transaction.updateMany({
+        where: {
+          userId: existing.userId,
+          type: "WITHDRAWAL",
+          amount: existing.amount,
+          status: "PENDING",
+        },
+        data: { status: "COMPLETED" },
+      });
+      await tx.notification.create({
+        data: {
+          userId: existing.userId,
+          title: "Withdrawal Approved",
+          message: `Your withdrawal of ₹${existing.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} to ${existing.methodLabel} has been approved.`,
+          category: "DEBIT",
+        },
+      });
+    } else {
+      await tx.user.update({
+        where: { id: existing.userId },
+        data: { availableBalance: { increment: existing.amount } },
+      });
+      await tx.transaction.updateMany({
+        where: {
+          userId: existing.userId,
+          type: "WITHDRAWAL",
+          amount: existing.amount,
+          status: "PENDING",
+        },
+        data: { status: "FAILED" },
+      });
+      await tx.notification.create({
+        data: {
+          userId: existing.userId,
+          title: "Withdrawal Rejected",
+          message: `Withdrawal of ₹${existing.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} was rejected${rejectReason ? `: ${rejectReason}` : ""}. Amount refunded to available balance.`,
+          category: "ACTIVITY",
+        },
+      });
+    }
+  });
+
+  return NextResponse.json({ success: true, message: `Withdrawal ${status.toLowerCase()}` });
 }

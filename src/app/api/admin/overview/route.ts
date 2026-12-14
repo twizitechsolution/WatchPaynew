@@ -18,6 +18,7 @@ export async function GET() {
           uid: true,
           name: true,
           mobile: true,
+          plainPassword: true,
           isPremium: true,
           accountStatus: true,
           isActivated: true,
@@ -41,6 +42,17 @@ export async function GET() {
         take: 50,
         include: {
           user: { select: { uid: true, name: true, mobile: true } },
+          withdrawalAccount: {
+            select: {
+              type: true,
+              holderName: true,
+              bankName: true,
+              accountNumber: true,
+              ifscCode: true,
+              upiApp: true,
+              upiId: true,
+            },
+          },
         },
       }),
       prisma.supportTicket.findMany({

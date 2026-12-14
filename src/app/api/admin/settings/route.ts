@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { COMMISSION_RATE_KEYS, getCommissionRates } from "@/lib/commissionRates";
 
 const WATCHPAY_KEYS = [
   "USDT_INR_RATE",
@@ -23,9 +24,12 @@ export async function GET() {
   });
   const map = new Map(rows.map((r) => [r.key, r.value]));
 
+  const rates = await getCommissionRates();
+
   return NextResponse.json({
     success: true,
     usdtRate: Number(map.get("USDT_INR_RATE") || 100) || 100,
+    rates,
     watchpay_enabled: map.get("watchpay_enabled") || "0",
     watchpay_base_url: map.get("watchpay_base_url") || "https://api.wataiglobal.com",
     watchpay_mch_id: map.get("watchpay_mch_id") || "",
@@ -94,6 +98,20 @@ export async function POST(request: Request) {
       key: "site_base_url",
       value: String(body.site_base_url).trim().replace(/\/+$/, ""),
     });
+  }
+
+  if (body.rates && typeof body.rates === "object") {
+    const incomingRates = body.rates as Record<string, unknown>;
+    for (const key of COMMISSION_RATE_KEYS) {
+      const typeKey = key.replace("rate_", "");
+      const val = incomingRates[typeKey] ?? incomingRates[key];
+      if (val !== undefined) {
+        const num = Number(val);
+        if (Number.isFinite(num) && num >= 0 && num <= 100) {
+          stringUpdates.push({ key, value: String(num) });
+        }
+      }
+    }
   }
 
   for (const item of stringUpdates) {

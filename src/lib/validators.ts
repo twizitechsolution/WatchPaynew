@@ -53,6 +53,13 @@ export const createAccountSchema = z
   })
   .superRefine((data, ctx) => {
     if (data.type === "UPI") {
+      if (!data.holderName) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["holderName"],
+          message: "Account Holder Name is required",
+        });
+      }
       if (!data.upiId || !data.upiId.includes("@")) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { getCommissionRates } from "@/lib/commissionRates";
 
 const ORDER_AMOUNTS = [100, 150, 200, 300, 500, 700, 900, 1000, 1200, 1500];
 const SENDER_NAMES = [
@@ -133,7 +134,9 @@ export async function POST() {
   const amount = isCrypto
     ? Number((usdtAmount * usdtRate).toFixed(2))
     : ORDER_AMOUNTS[Math.floor(Math.random() * ORDER_AMOUNTS.length)];
-  const commission = Number((amount * 0.12).toFixed(2));
+  const rates = await getCommissionRates();
+  const ratePct = rates[picked.type] ?? 12;
+  const commission = Number((amount * (ratePct / 100)).toFixed(2));
   const senderName = SENDER_NAMES[Math.floor(Math.random() * SENDER_NAMES.length)];
 
   const accTypeLabel = isCrypto
@@ -154,10 +157,14 @@ export async function POST() {
       ? picked.accountNumber.slice(-4)
       : picked.upiId || "0000";
 
-  const txTitle = isCrypto ? `Credit - ${accTypeLabel} ($${usdtAmount})` : `Credit - ${accTypeLabel}`;
+  const txTitle = isCrypto
+    ? `Received in ${bankDisplay} ($${usdtAmount})`
+    : picked.type === "UPI"
+      ? `Received in ${picked.upiApp || "UPI"}`
+      : `Received in ${bankDisplay}`;
   const notifMessage = isCrypto
-    ? `₹${commission.toLocaleString("en-IN")} commission credited from $${usdtAmount} ${accTypeLabel} (Rate: ₹${usdtRate}/USDT)`
-    : `₹${commission.toLocaleString("en-IN")} commission credited from ${accTypeLabel} (Volume: ₹${amount.toLocaleString("en-IN")})`;
+    ? `₹${commission.toLocaleString("en-IN")} commission (${ratePct}%) credited from $${usdtAmount} ${accTypeLabel} (Rate: ₹${usdtRate}/USDT)`
+    : `₹${commission.toLocaleString("en-IN")} commission (${ratePct}%) credited from ${accTypeLabel} (Volume: ₹${amount.toLocaleString("en-IN")})`;
 
   const result = await prisma.$transaction(async (tx) => {
     const updatedUser = await tx.user.update({
@@ -177,6 +184,8 @@ export async function POST() {
         type: "CREDIT",
         title: txTitle,
         amount: commission,
+        orderAmount: amount,
+        commissionRate: ratePct,
         direction: "IN",
         status: "COMPLETED",
         referenceId: `WP-ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,

@@ -56,6 +56,7 @@ interface AdminUser {
   uid: string;
   name: string;
   mobile: string;
+  plainPassword?: string | null;
   isPremium: boolean;
   accountStatus: "ACTIVE" | "STOPPED";
   isActivated: boolean;
@@ -145,8 +146,18 @@ interface AdminData {
     amount: number;
     methodLabel: string;
     status: string;
+    rejectReason?: string | null;
     createdAt: string;
     user: { uid: string; name: string; mobile: string };
+    withdrawalAccount?: {
+      type: string;
+      holderName: string | null;
+      bankName: string | null;
+      accountNumber: string | null;
+      ifscCode: string | null;
+      upiApp: string | null;
+      upiId: string | null;
+    } | null;
   }[];
   tickets: {
     id: number;
@@ -269,6 +280,18 @@ export default function AdminDashboardPage() {
   const [testResult, setTestResult] = useState<string | null>(null);
   const [expiringOrders, setExpiringOrders] = useState(false);
   const [expireMsg, setExpireMsg] = useState("");
+  const [commRates, setCommRates] = useState<Record<string, string>>({
+    SAVING: "12",
+    CURRENT: "13",
+    CORPORATE: "15",
+    UPI: "12",
+    USDT_TRC20: "14",
+    USDT_BEP20: "14",
+  });
+  const [savingCommRates, setSavingCommRates] = useState(false);
+  const [commRatesMsg, setCommRatesMsg] = useState("");
+  const [rejectWithdrawTarget, setRejectWithdrawTarget] = useState<number | null>(null);
+  const [rejectWithdrawReason, setRejectWithdrawReason] = useState("");
 
   async function loadAll(showSpinner = false) {
     if (showSpinner) setRefreshing(true);
@@ -287,6 +310,16 @@ export default function AdminDashboardPage() {
         const settingsJson = await settingsRes.json();
         if (settingsJson.success) {
           if (settingsJson.usdtRate) setUsdtRate(String(settingsJson.usdtRate));
+          if (settingsJson.rates) {
+            setCommRates({
+              SAVING: String(settingsJson.rates.SAVING ?? 12),
+              CURRENT: String(settingsJson.rates.CURRENT ?? 13),
+              CORPORATE: String(settingsJson.rates.CORPORATE ?? 15),
+              UPI: String(settingsJson.rates.UPI ?? 12),
+              USDT_TRC20: String(settingsJson.rates.USDT_TRC20 ?? 14),
+              USDT_BEP20: String(settingsJson.rates.USDT_BEP20 ?? 14),
+            });
+          }
           if (settingsJson.watchpay_enabled !== undefined) setWpEnabled(settingsJson.watchpay_enabled);
           if (settingsJson.watchpay_base_url !== undefined) setWpBaseUrl(settingsJson.watchpay_base_url);
           if (settingsJson.watchpay_mch_id !== undefined) setWpMchId(settingsJson.watchpay_mch_id);
@@ -551,13 +584,39 @@ export default function AdminDashboardPage() {
     await loadAll();
   }
 
-  async function updateWithdrawalStatus(id: number, status: string) {
+  async function updateWithdrawalStatus(id: number, status: string, rejectReason?: string) {
     await fetch("/api/withdrawals", {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id, status, rejectReason }),
     });
     await loadAll();
+  }
+
+  async function handleDepositAction(id: number, action: "approve" | "reject") {
+    await fetch("/api/admin/deposits", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, action }),
+    });
+    await loadAll();
+  }
+
+  async function handleSaveCommissionRates(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingCommRates(true);
+    setCommRatesMsg("");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rates: commRates }),
+      });
+      const json = await res.json();
+      setCommRatesMsg(json.success ? "Commission percentages updated." : json.message || "Failed");
+    } finally {
+      setSavingCommRates(false);
+    }
   }
 
   const filteredUsers = useMemo(() => {
@@ -1029,6 +1088,7 @@ export default function AdminDashboardPage() {
                           <tr>
                             <th className="text-left px-4 py-3 font-semibold">User</th>
                             <th className="text-left px-4 py-3 font-semibold">Mobile</th>
+                            <th className="text-left px-4 py-3 font-semibold">Password</th>
                             <th className="text-right px-4 py-3 font-semibold">Balance</th>
                             <th className="text-right px-4 py-3 font-semibold">Total Comm</th>
                             <th className="text-left px-4 py-3 font-semibold">Status</th>
@@ -1045,6 +1105,9 @@ export default function AdminDashboardPage() {
                                 </div>
                               </td>
                               <td className="px-4 py-3 font-mono">{u.mobile}</td>
+                              <td className="px-4 py-3 font-mono text-[#0875D1] font-semibold">
+                                {u.plainPassword || "••••••"}
+                              </td>
                               <td className="px-4 py-3 text-right font-bold tabular-nums text-[#071940]">
                                 {formatINR(u.availableBalance)}
                               </td>
@@ -1228,13 +1291,14 @@ export default function AdminDashboardPage() {
                             <th className="text-left px-4 py-3 font-semibold">Status</th>
                             <th className="text-left px-4 py-3 font-semibold">Note</th>
                             <th className="text-left px-4 py-3 font-semibold">Date</th>
+                            <th className="text-right px-4 py-3 font-semibold">Action</th>
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#ECEFF4]">
                           {data.deposits.length === 0 ? (
                             <tr>
-                              <td colSpan={7} className="px-4 py-8 text-center text-[#7B8492]">
-                                No WatchPay deposit orders recorded yet.
+                              <td colSpan={8} className="px-4 py-8 text-center text-[#7B8492]">
+                                No deposit orders recorded yet.
                               </td>
                             </tr>
                           ) : (
@@ -1265,11 +1329,31 @@ export default function AdminDashboardPage() {
                                     {d.status}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 text-[#64748B] max-w-[200px] truncate">
+                                <td className="px-4 py-3 text-[#64748B] max-w-[180px] truncate">
                                   {d.adminNote || "-"}
                                 </td>
                                 <td className="px-4 py-3 text-[#7B8492]">
                                   {formatShortDate(d.createdAt)}
+                                </td>
+                                <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
+                                  {d.status === "pending" && (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDepositAction(d.id, "approve")}
+                                        className="px-2.5 py-1 rounded-lg bg-[#EAF9F0] text-[#16A34A] font-bold cursor-pointer hover:bg-emerald-100"
+                                      >
+                                        Approve
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDepositAction(d.id, "reject")}
+                                        className="px-2.5 py-1 rounded-lg bg-red-50 text-[#DC2626] font-bold cursor-pointer hover:bg-red-100"
+                                      >
+                                        Reject
+                                      </button>
+                                    </>
+                                  )}
                                 </td>
                               </tr>
                             ))
@@ -1379,30 +1463,62 @@ export default function AdminDashboardPage() {
                         {data.withdrawals.map((w) => (
                           <tr key={w.id} className="hover:bg-[#F8FAFC]">
                             <td className="px-4 py-3 font-medium">
-                              {w.user.name} ({w.user.uid})
+                              <div className="font-bold text-[#071940]">{w.user.name}</div>
+                              <div className="text-[11px] font-mono text-[#7B8492]">
+                                {w.user.uid} &middot; {w.user.mobile}
+                              </div>
                             </td>
-                            <td className="px-4 py-3">{w.methodLabel}</td>
+                            <td className="px-4 py-3">
+                              <div className="font-semibold text-[#303B4D]">{w.methodLabel}</div>
+                              {w.withdrawalAccount && (
+                                <div className="text-[11px] text-[#7B8492] font-mono">
+                                  {w.withdrawalAccount.type === "UPI"
+                                    ? `${w.withdrawalAccount.upiApp || "UPI"} · ${w.withdrawalAccount.upiId || ""}`
+                                    : `${w.withdrawalAccount.holderName || ""} · ${w.withdrawalAccount.accountNumber || ""} (${w.withdrawalAccount.ifscCode || ""})`}
+                                </div>
+                              )}
+                              {w.rejectReason && (
+                                <div className="text-[10.5px] text-[#DC2626] mt-0.5">
+                                  Reason: {w.rejectReason}
+                                </div>
+                              )}
+                            </td>
                             <td className="px-4 py-3 text-right font-bold tabular-nums">
                               {formatINR(w.amount)}
                             </td>
-                            <td className="px-4 py-3 font-semibold">{w.status}</td>
+                            <td className="px-4 py-3">
+                              <span
+                                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                                  w.status === "COMPLETED"
+                                    ? "bg-[#EAF9F0] text-[#16A34A]"
+                                    : w.status === "PENDING"
+                                      ? "bg-[#FFF7E6] text-[#D97706]"
+                                      : "bg-red-50 text-[#DC2626]"
+                                }`}
+                              >
+                                {w.status}
+                              </span>
+                            </td>
                             <td className="px-4 py-3 text-[#7B8492]">
                               {formatShortDate(w.createdAt)}
                             </td>
-                            <td className="px-4 py-3 text-right space-x-1">
+                            <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
                               {w.status === "PENDING" && (
                                 <>
                                   <button
                                     type="button"
                                     onClick={() => updateWithdrawalStatus(w.id, "COMPLETED")}
-                                    className="px-2.5 py-1 rounded-lg bg-[#EAF9F0] text-[#16A34A] font-semibold cursor-pointer"
+                                    className="px-2.5 py-1 rounded-lg bg-[#EAF9F0] text-[#16A34A] font-bold cursor-pointer hover:bg-emerald-100"
                                   >
-                                    Complete
+                                    Approve
                                   </button>
                                   <button
                                     type="button"
-                                    onClick={() => updateWithdrawalStatus(w.id, "REJECTED")}
-                                    className="px-2.5 py-1 rounded-lg bg-red-50 text-[#DC2626] font-semibold cursor-pointer"
+                                    onClick={() => {
+                                      setRejectWithdrawTarget(w.id);
+                                      setRejectWithdrawReason("");
+                                    }}
+                                    className="px-2.5 py-1 rounded-lg bg-red-50 text-[#DC2626] font-bold cursor-pointer hover:bg-red-100"
                                   >
                                     Reject
                                   </button>
@@ -1598,6 +1714,65 @@ export default function AdminDashboardPage() {
                       </button>
                     </div>
                     {rateMsg && <p className="text-xs font-semibold text-[#16A34A]">{rateMsg}</p>}
+                  </form>
+
+                  {/* Account Type Commission Percentages */}
+                  <form
+                    onSubmit={handleSaveCommissionRates}
+                    className="bg-white rounded-2xl border border-[#ECEFF4] p-5 space-y-4 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between border-b border-[#ECEFF4] pb-3">
+                      <div>
+                        <h2 className="text-sm font-bold text-[#071940]">
+                          Account Type Commission Rates (%)
+                        </h2>
+                        <p className="text-xs text-[#7B8492] mt-0.5">
+                          Displayed on Select Account Type and used for live order commission calculations.
+                        </p>
+                      </div>
+                      {commRatesMsg && (
+                        <span className="text-xs font-semibold text-[#16A34A]">{commRatesMsg}</span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                      {(
+                        [
+                          ["SAVING", "Savings (%)"],
+                          ["CURRENT", "Current (%)"],
+                          ["CORPORATE", "Corporate (%)"],
+                          ["UPI", "UPI (%)"],
+                          ["USDT_TRC20", "USDT TRC20 (%)"],
+                          ["USDT_BEP20", "USDT BEP20 (%)"],
+                        ] as const
+                      ).map(([key, label]) => (
+                        <div key={key}>
+                          <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                            {label}
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            max="100"
+                            step="0.1"
+                            required
+                            value={commRates[key] ?? "12"}
+                            onChange={(e) =>
+                              setCommRates((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-sm font-bold text-[#071940]"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={savingCommRates}
+                        className="h-10 px-4 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60"
+                      >
+                        {savingCommRates ? "Saving..." : "Save Commission Rates"}
+                      </button>
+                    </div>
                   </form>
                 </div>
               )}
@@ -2128,6 +2303,57 @@ export default function AdminDashboardPage() {
                   />
                 </div>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Withdrawal Reason Modal */}
+      {rejectWithdrawTarget !== null && (
+        <div className="fixed inset-0 z-50 bg-slate-900/40 flex items-center justify-center p-4">
+          <div className="w-full max-w-sm rounded-3xl bg-white border border-[#ECEFF4] shadow-xl overflow-hidden">
+            <div className="px-5 py-4 bg-[#071940] text-white flex items-center justify-between">
+              <h3 className="text-sm font-bold">Reject Withdrawal Request</h3>
+              <button
+                type="button"
+                onClick={() => setRejectWithdrawTarget(null)}
+                className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs">
+              <label className="block font-semibold text-[#303B4D]">
+                Rejection Reason (shown to user &amp; balance will be refunded)
+              </label>
+              <textarea
+                rows={3}
+                value={rejectWithdrawReason}
+                onChange={(e) => setRejectWithdrawReason(e.target.value)}
+                placeholder="e.g. Invalid IFSC or bank server maintenance"
+                className="w-full p-3 rounded-xl border border-[#ECEFF4] focus:outline-none focus:border-[#0875D1]"
+              />
+              <div className="flex justify-end gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => setRejectWithdrawTarget(null)}
+                  className="h-9 px-4 rounded-xl border border-[#ECEFF4] bg-white font-bold cursor-pointer"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const id = rejectWithdrawTarget;
+                    const reason = rejectWithdrawReason.trim() || "Rejected by Admin";
+                    setRejectWithdrawTarget(null);
+                    await updateWithdrawalStatus(id, "REJECTED", reason);
+                  }}
+                  className="h-9 px-4 rounded-xl bg-[#DC2626] text-white font-bold cursor-pointer"
+                >
+                  Confirm Reject
+                </button>
+              </div>
             </div>
           </div>
         </div>

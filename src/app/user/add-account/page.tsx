@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import {
@@ -53,6 +53,23 @@ export default function AddAccountPage() {
   const [submitting, setSubmitting] = useState(false);
   const [createdId, setCreatedId] = useState<number | null>(null);
   const [error, setError] = useState("");
+  const [rates, setRates] = useState<Record<string, number>>({
+    SAVING: 12,
+    CURRENT: 13,
+    CORPORATE: 15,
+    UPI: 12,
+    USDT_TRC20: 14,
+    USDT_BEP20: 14,
+  });
+
+  useEffect(() => {
+    fetch("/api/commission-rates", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.success && d.rates) setRates(d.rates);
+      })
+      .catch(() => {});
+  }, []);
 
   function handleStep2Next(e: React.FormEvent) {
     e.preventDefault();
@@ -70,6 +87,10 @@ export default function AddAccountPage() {
     if (selectedType === "UPI") {
       if (!upiApp) {
         setError("Please select a UPI App.");
+        return;
+      }
+      if (!holderName.trim()) {
+        setError("Account Holder Name is required.");
         return;
       }
       if (!upiId.includes("@")) {
@@ -144,7 +165,7 @@ export default function AddAccountPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: selectedType,
-          holderName: isBank ? holderName.trim() : undefined,
+          holderName: isBank || selectedType === "UPI" ? holderName.trim() : undefined,
           bankName: isBank ? bankName.trim() : undefined,
           accountNumber: isBank ? accountNumber.trim() : undefined,
           confirmAccountNumber: isBank ? confirmAccountNumber.trim() : undefined,
@@ -246,17 +267,20 @@ export default function AddAccountPage() {
                   }`}
                 >
                   {isSelected && (
-                    <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-[#0875D1] text-white flex items-center justify-center">
+                    <span className="absolute bottom-3 right-3 w-5 h-5 rounded-full bg-[#0875D1] text-white flex items-center justify-center shadow-xs">
                       <CheckCircle2 className="w-3.5 h-3.5" />
                     </span>
                   )}
+                  <span className="absolute top-3 right-3 px-2 py-0.5 rounded-full bg-[#EAF9F0] border border-emerald-200 text-[#15803D] text-[10px] font-extrabold tabular-nums">
+                    {rates[t.id] ?? 12}% Comm
+                  </span>
                   <div
-                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 ${typeColors[t.id]}`}
+                    className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 shadow-xs ${typeColors[t.id]}`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
-                  <p className="font-bold text-[#303B4D] text-xs">{t.label}</p>
-                  <p className="text-[11px] text-[#7B8492] mt-0.5 leading-snug">{t.desc}</p>
+                  <p className="font-bold text-[#071940] text-xs">{t.label}</p>
+                  <p className="text-[11px] text-[#7B8492] mt-0.5 leading-snug pr-4">{t.desc}</p>
                 </button>
               );
             })}
@@ -321,6 +345,19 @@ export default function AddAccountPage() {
                     {upiApp ? "Change" : "Select"}
                   </span>
                 </button>
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
+                  Account Holder Name *
+                </label>
+                <input
+                  type="text"
+                  value={holderName}
+                  onChange={(e) => setHolderName(e.target.value)}
+                  placeholder="Enter banking name"
+                  required
+                  className={inputCls}
+                />
               </div>
               <div>
                 <label className="block text-xs font-semibold text-[#303B4D] mb-1.5">
@@ -606,6 +643,10 @@ export default function AddAccountPage() {
             </div>
             {selectedType === "UPI" ? (
               <>
+                <div className="flex justify-between">
+                  <span className="text-[#7B8492]">Account Holder</span>
+                  <strong className="text-[#303B4D]">{holderName}</strong>
+                </div>
                 <div className="flex justify-between">
                   <span className="text-[#7B8492]">UPI App</span>
                   <strong className="text-[#303B4D]">{upiApp}</strong>

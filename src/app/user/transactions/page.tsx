@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Search } from "lucide-react";
+import { Search, ArrowLeftRight } from "lucide-react";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { CustomSelect } from "@/components/CustomSelect";
 
@@ -10,6 +10,8 @@ interface TxItem {
   type: string;
   title: string;
   amount: number;
+  orderAmount?: number | null;
+  commissionRate?: number | null;
   direction: "IN" | "OUT";
   status: string;
   referenceId: string;
@@ -117,27 +119,25 @@ export default function TransactionsPage() {
           <div className="divide-y divide-[#ECEFF4]">
             {transactions.map((tx) => {
               const isIn = tx.direction === "IN";
+              const grossAmount = isIn ? tx.orderAmount || tx.amount : tx.amount;
               return (
                 <div
                   key={tx.id}
                   className="px-4 py-3.5 flex items-center justify-between gap-3 hover:bg-[#F5F6FA]/60 transition"
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <img
-                      src={isIn ? "/assets/img/icons/tx-credit.svg" : "/assets/img/icons/tx-debit.svg"}
-                      alt={isIn ? "Credit" : "Debit"}
-                      className="w-10 h-10 rounded-xl shrink-0"
-                    />
+                    <div
+                      className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${
+                        isIn ? "bg-[#EAF9F0] text-[#16A34A]" : "bg-[#FEF2F2] text-[#DC2626]"
+                      }`}
+                    >
+                      <ArrowLeftRight className="w-4 h-4" />
+                    </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#303B4D] truncate">{tx.title}</p>
-                      <div className="flex items-center gap-1.5 mt-1 flex-wrap">
-                        <span className="px-1.5 py-0.5 rounded bg-[#F5F6FA] font-mono text-[10px] text-[#7B8492]">
-                          {tx.referenceId}
-                        </span>
-                        <span className="text-[10px] text-[#7B8492]">
-                          {formatDateTime(tx.createdAt)}
-                        </span>
-                      </div>
+                      <p className="text-xs font-bold text-[#071940] truncate">{tx.title}</p>
+                      <p className="text-[11px] text-[#7B8492] mt-0.5">
+                        {formatDateTime(tx.createdAt)}
+                      </p>
                     </div>
                   </div>
                   <div className="text-right shrink-0">
@@ -146,21 +146,15 @@ export default function TransactionsPage() {
                         isIn ? "text-[#16A34A]" : "text-[#DC2626]"
                       }`}
                     >
-                      {isIn ? "+" : "-"}
-                      {formatINR(tx.amount)}
+                      {isIn ? "+" : "-"} {formatINR(grossAmount)}
                     </p>
-                    <span
-                      className={`inline-flex items-center gap-1 mt-1 px-2 py-0.5 rounded-full text-[10px] font-semibold ${
-                        isIn ? "bg-[#EAF9F0] text-[#16A34A]" : "bg-[#FEF2F2] text-[#DC2626]"
+                    <p
+                      className={`text-[10.5px] font-semibold tabular-nums mt-0.5 ${
+                        isIn ? "text-[#D97706]" : "text-[#B45309]"
                       }`}
                     >
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full ${
-                          isIn ? "bg-[#16A34A]" : "bg-[#DC2626]"
-                        }`}
-                      />
-                      {isIn ? "Credit" : "Debit"}
-                    </span>
+                      {isIn ? `Earned: ${formatINR(tx.amount)}` : "Debited / Sent"}
+                    </p>
                   </div>
                 </div>
               );
