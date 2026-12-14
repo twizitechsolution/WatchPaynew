@@ -44,6 +44,14 @@ interface ActivePopup {
   dateTimeStr: string;
 }
 
+const DEFAULT_BANK_UPI_APPS = [
+  "PhonePe",
+  "Google Pay",
+  "Paytm",
+  "Amazon Pay",
+  "CRED",
+] as const;
+
 function formatUpiDisplayName(upiApp?: string | null): string {
   const app = (upiApp || "").trim();
   if (!app) return "Paytm";
@@ -58,6 +66,14 @@ function formatUpiDisplayName(upiApp?: string | null): string {
   if (lower.includes("whatsapp")) return "WhatsApp Pay";
   if (lower.includes("paytm")) return "Paytm";
   return app;
+}
+
+function resolveAssociatedUpiApp(credit: LiveCreditItem): string {
+  if (credit.upi_app && credit.upi_app.trim()) {
+    return formatUpiDisplayName(credit.upi_app);
+  }
+  const idx = Math.abs(Number(credit.account_id) || 0) % DEFAULT_BANK_UPI_APPS.length;
+  return DEFAULT_BANK_UPI_APPS[idx];
 }
 
 export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
@@ -245,7 +261,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
         timeStr,
         dateTimeStr,
       });
-      playSound("paytm", credit.upi_app);
+      playSound("paytm", resolveAssociatedUpiApp(credit));
 
       hideTimerRef.current = setTimeout(() => {
         if (sequenceVersionRef.current !== seqId) return;
@@ -323,8 +339,9 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
   const isDebit = credit.tx_type === "DEBIT";
   const isCrypto = Boolean(credit.is_crypto);
   const isUpiOnly = !isCrypto && credit.account_type === "UPI" && Boolean(credit.upi_app);
+  const associatedUpiApp = resolveAssociatedUpiApp(credit);
   const upiDisplayName = formatUpiDisplayName(credit.upi_app);
-  const upiLogoUrl = getOfficialUpiLogo(credit.upi_app);
+  const upiLogoUrl = getOfficialUpiLogo(associatedUpiApp);
   const cryptoLogoUrl = getCryptoWalletLogo(credit.wallet_app);
   const senderDisplay = isCrypto
     ? credit.wallet_app || "USDT Wallet"
@@ -530,7 +547,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
       className="paytm-toast paytm-open"
     >
       <div className="paytm-icon">
-        <img src={isUpiOnly ? upiLogoUrl : senderLogoUrl} alt={senderDisplay} />
+        <img src={upiLogoUrl} alt={associatedUpiApp} />
       </div>
       <div className="paytm-copy">
         <div className="paytm-title-row">
