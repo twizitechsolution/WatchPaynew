@@ -18,8 +18,8 @@ model User {
   avatarUrl        String?
   isPremium        Boolean         @default(true)
   accountStatus    String          @default("STOPPED") // ACTIVE | STOPPED
+  sessionStartedAt DateTime?
   availableBalance Float           @default(0)
-  commissionWallet Float           @default(0)
   todayCommission  Float           @default(0)
   todayVolume      Float           @default(0)
   totalCommission  Float           @default(0)

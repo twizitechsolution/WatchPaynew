@@ -33,8 +33,7 @@ export async function GET() {
 
   return NextResponse.json({
     success: true,
-    availableBalance: user.commissionWallet,
-    commissionWallet: user.commissionWallet,
+    availableBalance: user.availableBalance,
     accounts,
     withdrawals,
   });
@@ -62,9 +61,9 @@ export async function POST(request: Request) {
 
     const { linkedAccountId, amount } = parsed.data;
 
-    if (amount > user.commissionWallet) {
+    if (amount > user.availableBalance) {
       return NextResponse.json(
-        { success: false, message: "Insufficient commission wallet balance" },
+        { success: false, message: "Insufficient available balance" },
         { status: 400 }
       );
     }
@@ -86,7 +85,7 @@ export async function POST(request: Request) {
       const updatedUser = await tx.user.update({
         where: { id: user.id },
         data: {
-          commissionWallet: { decrement: amount },
+          availableBalance: { decrement: amount },
         },
       });
 
@@ -128,8 +127,7 @@ export async function POST(request: Request) {
 
     return NextResponse.json({
       success: true,
-      availableBalance: result.updatedUser.commissionWallet,
-      commissionWallet: result.updatedUser.commissionWallet,
+      availableBalance: result.updatedUser.availableBalance,
       withdrawal: result.withdrawal,
       message: "Withdrawal request submitted (Pending Admin Approval)",
     });
@@ -196,7 +194,7 @@ export async function PATCH(request: Request) {
     } else {
       await tx.user.update({
         where: { id: existing.userId },
-        data: { commissionWallet: { increment: existing.amount } },
+        data: { availableBalance: { increment: existing.amount } },
       });
       await tx.transaction.updateMany({
         where: {
@@ -211,7 +209,7 @@ export async function PATCH(request: Request) {
         data: {
           userId: existing.userId,
           title: "Withdrawal Rejected",
-          message: `Withdrawal of ₹${existing.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} was rejected${rejectReason ? `: ${rejectReason}` : ""}. Amount refunded to commission wallet.`,
+          message: `Withdrawal of ₹${existing.amount.toLocaleString("en-IN", { minimumFractionDigits: 2 })} was rejected${rejectReason ? `: ${rejectReason}` : ""}. Amount refunded to available balance.`,
           category: "ACTIVITY",
         },
       });

@@ -147,21 +147,23 @@ export default function DashboardPage() {
             ...data.user,
             accountStatus: json.accountStatus,
             availableBalance:
-              typeof json.availableBalance === "number"
-                ? json.availableBalance
+              typeof json.available_balance === "number"
+                ? json.available_balance
                 : data.user.availableBalance,
-            todayVolume:
-              typeof json.todayVolume === "number"
-                ? json.todayVolume
-                : data.user.todayVolume,
           },
           recentTransactions: json.recentTransactions || data.recentTransactions,
         });
         window.dispatchEvent(
           new CustomEvent("wp:account-status", {
-            detail: { accountStatus: json.accountStatus },
+            detail: {
+              accountStatus: json.accountStatus,
+              settlementDebits: json.settlementDebits || [],
+            },
           })
         );
+        if (json.settlementDebits?.length > 0) {
+          window.dispatchEvent(new CustomEvent("wp:live-order", { detail: json }));
+        }
       }
     } finally {
       setToggling(false);

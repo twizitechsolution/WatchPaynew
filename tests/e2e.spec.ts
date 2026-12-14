@@ -78,7 +78,7 @@ test.describe("WatchPay E2E Verification", () => {
 
     // 6. Withdraw page validation
     await page.goto("/user/withdraw");
-    await expect(page.getByText("Commission Wallet Balance")).toBeVisible();
+    await expect(page.getByText("Available for Withdrawal")).toBeVisible();
     await page.getByRole("button", { name: /Choose account/i }).click();
     await page.getByRole("button", { name: /Sbi Bank/i }).click();
     await page.fill('input[name="amount"]', "250");

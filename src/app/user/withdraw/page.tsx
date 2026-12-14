@@ -141,7 +141,7 @@ export default function WithdrawPage() {
       <div className="-mt-7 relative z-10 bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_6px_20px_rgba(7,25,64,0.08)] p-4 flex items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-[#7B8492]">
-            Commission Wallet Balance
+            Available for Withdrawal
           </p>
           <p className="text-2xl font-bold text-[#071940] mt-0.5 tabular-nums">
             {loading ? "..." : formatINR(balance)}

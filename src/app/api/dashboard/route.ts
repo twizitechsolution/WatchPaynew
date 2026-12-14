@@ -63,7 +63,6 @@ export async function GET() {
       name: user.name,
       accountStatus: user.accountStatus,
       availableBalance: user.availableBalance,
-      commissionWallet: user.commissionWallet,
       todayCommission: user.todayCommission,
       todayVolume: user.todayVolume,
       totalCommission: user.totalCommission,
@@ -118,49 +117,132 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+
+    const updated = await prisma.user.update({
+      where: { id: user.id },
+      data: { accountStatus: "ACTIVE", sessionStartedAt: new Date() },
+    });
+
+    await prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: "ACCOUNT_ACTIVE",
+        details: "Dashboard account status set to ACTIVE",
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      accountStatus: updated.accountStatus,
+      message: "Account is now running",
+    });
   }
 
-  const result = await prisma.$transaction(async (tx) => {
-    const fresh = await tx.user.findUnique({
+  // Stop Account: calculate session credits, debits, and settle remaining balance
+  const sessionStart = user.sessionStartedAt ?? new Date(Date.now() - 60 * 60 * 1000);
+  const sessionTxs = await prisma.transaction.findMany({
+    where: {
+      userId: user.id,
+      createdAt: { gte: sessionStart },
+      type: { in: ["CREDIT", "DEBIT"] },
+    },
+    orderBy: { createdAt: "asc" },
+  });
+
+  const totalCredits = sessionTxs
+    .filter((t) => t.type === "CREDIT" && t.direction === "IN")
+    .reduce((sum, t) => sum + (t.orderAmount ?? t.amount), 0);
+  const totalDebits = sessionTxs
+    .filter((t) => t.type === "DEBIT" && t.direction === "OUT")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const remainingBalance = Number(Math.max(0, totalCredits - totalDebits).toFixed(2));
+
+  const picked =
+    (await prisma.linkedAccount.findFirst({
+      where: { userId: user.id, status: "ACTIVE" },
+      orderBy: { createdAt: "desc" },
+    })) ||
+    (await prisma.linkedAccount.findFirst({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+    }));
+
+  const settlementChunks: number[] = [];
+  if (remainingBalance > 0 && picked) {
+    if (remainingBalance > 1200) {
+      const firstChunk = Math.round(remainingBalance * 0.6);
+      const secondChunk = Number((remainingBalance - firstChunk).toFixed(2));
+      settlementChunks.push(firstChunk, secondChunk);
+    } else {
+      settlementChunks.push(remainingBalance);
+    }
+  }
+
+  const isCrypto = picked
+    ? picked.type === "USDT_TRC20" || picked.type === "USDT_BEP20"
+    : false;
+  let usdtRate = 100;
+  if (isCrypto) {
+    const rateRow = await prisma.systemSetting.findUnique({
+      where: { key: "USDT_INR_RATE" },
+    });
+    const parsedRate = rateRow ? Number(rateRow.value) : 100;
+    if (Number.isFinite(parsedRate) && parsedRate > 0) usdtRate = parsedRate;
+  }
+
+  const bankDisplay = picked
+    ? isCrypto
+      ? picked.walletApp || "USDT Wallet"
+      : (picked.bankName || "").trim() || "State Bank of India"
+    : "State Bank of India";
+  const last4 = picked
+    ? isCrypto
+      ? (picked.walletAddress || "0000").slice(-4)
+      : picked.accountNumber
+        ? picked.accountNumber.slice(-4)
+        : picked.upiId || "0000"
+    : "0000";
+  const settleTitle = picked
+    ? isCrypto
+      ? `Session Settlement - ${bankDisplay}`
+      : picked.type === "UPI"
+        ? `Session Settlement via ${picked.upiApp || "UPI"}`
+        : `Session Settlement via ${bankDisplay}`
+    : "Session Settlement";
+
+  const debitDecrement = Math.min(user.availableBalance, remainingBalance);
+
+  const settleResult = await prisma.$transaction(async (tx) => {
+    const updatedUser = await tx.user.update({
       where: { id: user.id },
-      select: { availableBalance: true, commissionWallet: true },
+      data: {
+        accountStatus: "STOPPED",
+        sessionStartedAt: null,
+        ...(debitDecrement > 0 ? { availableBalance: { decrement: debitDecrement } } : {}),
+      },
     });
 
-    const remaining =
-      action === "STOPPED" && fresh && fresh.availableBalance > 0
-        ? Number(fresh.availableBalance.toFixed(2))
-        : 0;
-
-    const updated = await tx.user.update({
-      where: { id: user.id },
-      data:
-        remaining > 0
-          ? {
-              accountStatus: action,
-              availableBalance: 0,
-              todayVolume: { increment: remaining },
-            }
-          : { accountStatus: action },
-    });
-
-    if (remaining > 0) {
+    for (let i = 0; i < settlementChunks.length; i++) {
+      const chunk = settlementChunks[i];
       await tx.transaction.create({
         data: {
           userId: user.id,
+          linkedAccountId: picked?.id ?? null,
           type: "DEBIT",
-          title: "Auto Settlement Debit (Stopped)",
-          amount: remaining,
-          orderAmount: remaining,
+          title: settleTitle,
+          amount: chunk,
+          orderAmount: chunk,
           direction: "OUT",
           status: "COMPLETED",
-          referenceId: `WP-STOP-${Date.now()}`,
+          referenceId: `WP-STL-${Date.now()}-${i + 1}`,
         },
       });
+
       await tx.notification.create({
         data: {
           userId: user.id,
-          title: "Settlement Debited",
-          message: `₹${remaining.toLocaleString("en-IN", { minimumFractionDigits: 2 })} remaining balance debited upon stopping account.`,
+          title: "Session Settlement Debited",
+          message: `Remaining session balance ₹${chunk.toLocaleString("en-IN")} debited via ${bankDisplay} on Stop Account.`,
           category: "DEBIT",
           isRead: false,
         },
@@ -170,11 +252,8 @@ export async function POST(request: Request) {
     await tx.auditLog.create({
       data: {
         userId: user.id,
-        action: `ACCOUNT_${action}`,
-        details:
-          remaining > 0
-            ? `Account stopped; remaining ₹${remaining} auto-debited`
-            : `Dashboard account status set to ${action}`,
+        action: "ACCOUNT_STOPPED",
+        details: `Stopped session: credits ₹${totalCredits}, debits ₹${totalDebits}, settled ₹${remainingBalance}`,
       },
     });
 
@@ -184,22 +263,51 @@ export async function POST(request: Request) {
       take: 5,
     });
 
-    return { updated, remaining, recentTransactions };
+    const unreadCount = await tx.notification.count({
+      where: { userId: user.id, isRead: false },
+    });
+
+    return { updatedUser, recentTransactions, unreadCount };
   });
+
+  const settlementDebits = picked
+    ? settlementChunks.map((chunk) => ({
+        tx_type: "DEBIT" as const,
+        account_id: picked.id,
+        account_type: picked.type,
+        is_crypto: isCrypto,
+        usdt_amount: isCrypto ? Number((chunk / usdtRate).toFixed(2)) : 0,
+        usdt_rate: usdtRate,
+        wallet_app: picked.walletApp,
+        wallet_address: picked.walletAddress,
+        network: picked.network,
+        bank_name: bankDisplay,
+        account_number: picked.accountNumber,
+        last4,
+        upi_id: picked.upiId,
+        upi_app: picked.upiApp,
+        sender_name: "Settlement Desk",
+        amount: chunk,
+        commission: 0,
+      }))
+    : [];
 
   return NextResponse.json({
     success: true,
-    accountStatus: result.updated.accountStatus,
-    availableBalance: result.updated.availableBalance,
-    todayVolume: result.updated.todayVolume,
-    commissionWallet: result.updated.commissionWallet,
-    debitedAmount: result.remaining,
-    recentTransactions: result.recentTransactions,
-    message:
-      action === "ACTIVE"
-        ? "Account is now running"
-        : result.remaining > 0
-          ? `Account stopped & ₹${result.remaining.toLocaleString("en-IN")} debited`
-          : "Account has been stopped",
+    accountStatus: settleResult.updatedUser.accountStatus,
+    message: "Account has been stopped",
+    sessionSummary: {
+      totalCredits,
+      totalDebits,
+      remainingBalance,
+    },
+    settlementDebits,
+    available_balance: settleResult.updatedUser.availableBalance,
+    today_commission: settleResult.updatedUser.todayCommission,
+    today_volume: settleResult.updatedUser.todayVolume,
+    total_commission: settleResult.updatedUser.totalCommission,
+    total_withdraw: settleResult.updatedUser.totalWithdraw,
+    recentTransactions: settleResult.recentTransactions,
+    unreadCount: settleResult.unreadCount,
   });
 }

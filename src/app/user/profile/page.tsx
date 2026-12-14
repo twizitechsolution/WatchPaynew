@@ -33,7 +33,6 @@ interface ProfileUser {
   avatarUrl?: string | null;
   isPremium: boolean;
   availableBalance: number;
-  commissionWallet?: number;
   totalCommission: number;
   totalWithdraw: number;
   activeBonusCode: string | null;
@@ -290,10 +289,10 @@ export default function ProfilePage() {
       <div className="-mt-10 relative z-10 bg-white rounded-2xl border border-[#ECEFF4] shadow-[0_4px_16px_rgba(9,45,112,0.06)] p-4 grid grid-cols-2 divide-x divide-[#ECEFF4] text-center">
         <div className="px-2">
           <p className="text-[11px] font-semibold text-[#7B8492] uppercase tracking-wide">
-            Commission Wallet
+            Total Assets
           </p>
           <p className="text-lg font-bold text-[#092D70] tabular-nums mt-1">
-            {formatINR(user.commissionWallet ?? user.availableBalance)}
+            {formatINR(user.availableBalance)}
           </p>
         </div>
         <div className="px-2">

@@ -67,6 +67,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
   const pollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const handoffTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const settlementTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
   const smsAudioRef = useRef<HTMLAudioElement | null>(null);
   const paytmAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -195,14 +196,86 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
     setIsRunning(initialStatus === "ACTIVE");
   }, [initialStatus]);
 
+  const triggerOrderSequence = (credit: LiveCreditItem) => {
+    const seqId = ++sequenceVersionRef.current;
+    if (handoffTimerRef.current) clearTimeout(handoffTimerRef.current);
+    if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+
+    const now = new Date();
+    const timeStr = now
+      .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
+      .toLowerCase();
+    const dateStr = now.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
+    const padTime = now
+      .toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })
+      .toLowerCase();
+    const dateTimeStr = `${dateStr} at ${padTime}`;
+
+    if (credit.is_crypto) {
+      setPopup({
+        id: Date.now(),
+        variant: "paytm",
+        credit,
+        timeStr,
+        dateTimeStr,
+      });
+      playSound("usdt");
+      hideTimerRef.current = setTimeout(() => {
+        if (sequenceVersionRef.current !== seqId) return;
+        setPopup(null);
+      }, 5000);
+      return;
+    }
+
+    setPopup({
+      id: Date.now(),
+      variant: "sms",
+      credit,
+      timeStr,
+      dateTimeStr,
+    });
+    playSound("sms");
+
+    handoffTimerRef.current = setTimeout(() => {
+      if (sequenceVersionRef.current !== seqId) return;
+      setPopup({
+        id: Date.now() + 1,
+        variant: "paytm",
+        credit,
+        timeStr,
+        dateTimeStr,
+      });
+      playSound("paytm", credit.upi_app);
+
+      hideTimerRef.current = setTimeout(() => {
+        if (sequenceVersionRef.current !== seqId) return;
+        setPopup(null);
+      }, 3000);
+    }, 2600);
+  };
+
   useEffect(() => {
     const onStatusChange = (e: Event) => {
-      const detail = (e as CustomEvent<{ accountStatus: string }>).detail;
+      const detail = (
+        e as CustomEvent<{
+          accountStatus: string;
+          settlementDebits?: LiveCreditItem[];
+        }>
+      ).detail;
       if (detail?.accountStatus) {
         const active = detail.accountStatus === "ACTIVE";
         setIsRunning(active);
-        // On stop: halt further polling immediately, but let any in-flight
-        // notification sequence (e.g. Truecaller -> Paytm) finish naturally.
+
+        if (!active && detail.settlementDebits && detail.settlementDebits.length > 0) {
+          settlementTimersRef.current.forEach((t) => clearTimeout(t));
+          settlementTimersRef.current = [];
+          detail.settlementDebits.forEach((debitItem, idx) => {
+            const timer = setTimeout(() => {
+              triggerOrderSequence(debitItem);
+            }, idx * 6000);
+            settlementTimersRef.current.push(timer);
+          });
+        }
       }
     };
     window.addEventListener("wp:account-status", onStatusChange);
@@ -216,68 +289,6 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
     }
 
     let cancelled = false;
-
-    const triggerOrderSequence = (credit: LiveCreditItem) => {
-      const seqId = ++sequenceVersionRef.current;
-      if (handoffTimerRef.current) clearTimeout(handoffTimerRef.current);
-      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
-
-      const now = new Date();
-      const timeStr = now
-        .toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true })
-        .toLowerCase();
-      const dateStr = now.toLocaleDateString("en-GB", { day: "numeric", month: "long" });
-      const padTime = now
-        .toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hour12: true })
-        .toLowerCase();
-      const dateTimeStr = `${dateStr} at ${padTime}`;
-
-      if (credit.is_crypto) {
-        // Crypto order: show Binance/USDT receipt notification immediately + play exact usdt-notification.mp3 sound
-        setPopup({
-          id: Date.now(),
-          variant: "paytm",
-          credit,
-          timeStr,
-          dateTimeStr,
-        });
-        playSound("usdt");
-        hideTimerRef.current = setTimeout(() => {
-          if (sequenceVersionRef.current !== seqId) return;
-          setPopup(null);
-        }, 5000);
-        return;
-      }
-
-      // 1. Show Truecaller Bank SMS Notification + play Truecaller SMS sound
-      setPopup({
-        id: Date.now(),
-        variant: "sms",
-        credit,
-        timeStr,
-        dateTimeStr,
-      });
-      playSound("sms");
-
-      // 2. After 2.6s, dismiss Truecaller and show Paytm Notification + play Paytm sound
-      handoffTimerRef.current = setTimeout(() => {
-        if (sequenceVersionRef.current !== seqId) return;
-        setPopup({
-          id: Date.now() + 1,
-          variant: "paytm",
-          credit,
-          timeStr,
-          dateTimeStr,
-        });
-        playSound("paytm", credit.upi_app);
-
-        // 3. After 3.0s, clear Paytm popup cleanly
-        hideTimerRef.current = setTimeout(() => {
-          if (sequenceVersionRef.current !== seqId) return;
-          setPopup(null);
-        }, 3000);
-      }, 2600);
-    };
 
     const tick = async () => {
       if (cancelled) return;

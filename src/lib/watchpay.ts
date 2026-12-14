@@ -302,7 +302,7 @@ export async function approveDepositAtomically(params: {
         await tx.user.update({
           where: { id: deposit.user.referredById },
           data: {
-            commissionWallet: { increment: refBonus },
+            availableBalance: { increment: refBonus },
             totalCommission: { increment: refBonus },
           },
         });

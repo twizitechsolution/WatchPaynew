@@ -24,7 +24,6 @@ export async function GET() {
       isPremium: user.isPremium,
       accountStatus: user.accountStatus,
       availableBalance: user.availableBalance,
-      commissionWallet: user.commissionWallet,
       todayCommission: user.todayCommission,
       todayVolume: user.todayVolume,
       totalCommission: user.totalCommission,
