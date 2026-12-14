@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +20,7 @@ import {
   Landmark,
   User as UserIcon,
   MessageSquareText,
+  Camera,
 } from "lucide-react";
 import { formatINR, maskMobile } from "@/lib/format";
 import { useToast } from "@/components/ToastProvider";
@@ -29,6 +30,7 @@ interface ProfileUser {
   uid: string;
   name: string;
   mobile: string;
+  avatarUrl?: string | null;
   isPremium: boolean;
   availableBalance: number;
   totalCommission: number;
@@ -53,6 +55,65 @@ export default function ProfilePage() {
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [bonusCode, setBonusCode] = useState("");
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const avatarInputRef = useRef<HTMLInputElement | null>(null);
+
+  async function handleAvatarChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      showToast("Please select a valid image file", "error");
+      return;
+    }
+
+    setUploadingAvatar(true);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("Read failed"));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Invalid image"));
+          img.onload = () => {
+            const size = 256;
+            const canvas = document.createElement("canvas");
+            canvas.width = size;
+            canvas.height = size;
+            const ctx = canvas.getContext("2d");
+            if (!ctx) {
+              reject(new Error("Canvas unavailable"));
+              return;
+            }
+            const minSide = Math.min(img.width, img.height);
+            const sx = (img.width - minSide) / 2;
+            const sy = (img.height - minSide) / 2;
+            ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+            resolve(canvas.toDataURL("image/jpeg", 0.84));
+          };
+          img.src = String(reader.result);
+        };
+        reader.readAsDataURL(file);
+      });
+
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ avatarUrl: dataUrl }),
+      });
+      const d = await res.json();
+      if (!res.ok || !d.success) {
+        showToast(d.message || "Failed to upload picture", "error");
+        return;
+      }
+      if (user) setUser({ ...user, avatarUrl: d.avatarUrl });
+      showToast("Profile picture updated", "success");
+    } catch {
+      showToast("Could not process image", "error");
+    } finally {
+      setUploadingAvatar(false);
+    }
+  }
 
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
@@ -148,8 +209,40 @@ export default function ProfilePage() {
       {/* Blue Gradient Profile Header Banner (matching Reference) */}
       <div className="-mx-4 -mt-4 wp-fintech-card px-5 pt-6 pb-16 rounded-b-[26px] text-white">
         <div className="flex items-center gap-4">
-          <div className="w-14 h-14 rounded-full bg-white flex items-center justify-center text-[#092D70] font-bold text-lg shadow-sm shrink-0">
-            {initials || <UserIcon className="w-6 h-6" />}
+          <div className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              aria-label="Upload profile picture"
+              className="w-15 h-15 rounded-full bg-white flex items-center justify-center text-[#092D70] font-bold text-lg shadow-sm overflow-hidden border-2 border-white/80 cursor-pointer active:scale-95 transition"
+            >
+              {user.avatarUrl ? (
+                <img
+                  src={user.avatarUrl}
+                  alt={user.name}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                initials || <UserIcon className="w-6 h-6" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => avatarInputRef.current?.click()}
+              disabled={uploadingAvatar}
+              aria-label="Change profile photo"
+              className="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-[#0875D1] border-2 border-white text-white flex items-center justify-center shadow-xs cursor-pointer hover:bg-[#092D70] transition"
+            >
+              <Camera className="w-3 h-3" />
+            </button>
+            <input
+              ref={avatarInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleAvatarChange}
+              className="hidden"
+            />
           </div>
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">

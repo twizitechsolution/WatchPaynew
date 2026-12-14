@@ -3,7 +3,14 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, ArrowLeft, CreditCard } from "lucide-react";
+import { ShieldCheck, ArrowLeft, CreditCard, Check } from "lucide-react";
+
+const PAYMENT_CHANNELS = [
+  { id: "COPAY", name: "COPAY", tag: "Instant UPI" },
+  { id: "CCPAY", name: "CCPAY", tag: "Fast Pay" },
+  { id: "WOWPAY", name: "WOWPAY", tag: "Direct Bank" },
+  { id: "WATCHPAY", name: "WATCHPAY", tag: "Official Gateway" },
+] as const;
 import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/ToastProvider";
 
@@ -30,6 +37,7 @@ function ActivateAccountContent() {
   const [discount, setDiscount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
+  const [selectedChannel, setSelectedChannel] = useState<string>("WATCHPAY");
 
   useEffect(() => {
     if (!accountId) {
@@ -161,7 +169,7 @@ function ActivateAccountContent() {
             )}
             <div className="flex justify-between items-center">
               <span className="text-[#7B8492]">Payment Method</span>
-              <span className="font-bold text-[#0875D1]">Official Payment Gateway</span>
+              <span className="font-bold text-[#0875D1]">{selectedChannel} Gateway</span>
             </div>
             {discount > 0 && (
               <div className="flex justify-between items-center text-[#16A34A] font-bold">
@@ -169,6 +177,49 @@ function ActivateAccountContent() {
                 <span>-{formatINR(discount)}</span>
               </div>
             )}
+          </div>
+
+          {/* 4 Selectable Payment Channels (all route through active gateway) */}
+          <div className="space-y-2">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#7B8492]">
+              Select Payment Gateway
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              {PAYMENT_CHANNELS.map((ch) => {
+                const isSelected = selectedChannel === ch.id;
+                return (
+                  <button
+                    key={ch.id}
+                    type="button"
+                    onClick={() => setSelectedChannel(ch.id)}
+                    className={`relative p-3 rounded-2xl border text-left transition cursor-pointer active:scale-[0.98] ${
+                      isSelected
+                        ? "border-[#D97706] bg-[#FFFBEB] shadow-[0_2px_10px_rgba(217,119,6,0.14)]"
+                        : "border-[#ECEFF4] bg-[#F5F6FA] hover:bg-white hover:border-[#CBD5E1]"
+                    }`}
+                  >
+                    {isSelected && (
+                      <span
+                        className="absolute top-2 right-2 w-5 h-5 rounded-full bg-gradient-to-br from-[#FBBF24] to-[#D97706] text-white flex items-center justify-center shadow-xs"
+                        aria-label="Selected"
+                      >
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </span>
+                    )}
+                    <p
+                      className={`text-xs font-extrabold tracking-wide ${
+                        isSelected ? "text-[#92400E]" : "text-[#071940]"
+                      }`}
+                    >
+                      {ch.name}
+                    </p>
+                    <p className="text-[10px] font-medium text-[#7B8492] mt-0.5">
+                      {ch.tag}
+                    </p>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           <div className="px-4 py-3.5 rounded-2xl bg-[#EAF3FF]/60 border border-[#BFDBFE] flex justify-between items-center">

@@ -391,7 +391,7 @@ export default function DashboardPage() {
               <TrendingUp className="w-4 h-4" />
             </span>
             <span className="px-2 py-0.5 rounded-full bg-[#EAF9F0] text-[#16A34A] text-[10px] font-bold">
-              +12%
+              +12% - 15%
             </span>
           </div>
           <div>
