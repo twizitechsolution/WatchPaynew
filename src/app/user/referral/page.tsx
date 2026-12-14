@@ -37,7 +37,7 @@ export default function ReferralPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  const origin = typeof window !== "undefined" ? window.location.origin : "http://localhost:3001";
+  const origin = typeof window !== "undefined" ? window.location.origin : "https://1xpay.cc";
   const referralLink = data ? `${origin}/register?ref=${data.referralCode}` : "";
 
   function copyText(text: string, label: string) {

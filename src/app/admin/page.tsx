@@ -689,7 +689,7 @@ export default function AdminDashboardPage() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `watchpay-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `1xpay-transactions-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -1628,7 +1628,7 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={siteBaseUrl}
                           onChange={(e) => setSiteBaseUrl(e.target.value)}
-                          placeholder="https://dairy-milks.us.cc"
+                          placeholder="https://1xpay.cc"
                           className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
                         />
                       </div>
@@ -1637,11 +1637,11 @@ export default function AdminDashboardPage() {
                     <div className="rounded-xl bg-[#F8FAFC] border border-[#ECEFF4] p-3 text-[11px] space-y-1 font-mono text-[#475569]">
                       <div>
                         <strong>Webhook (notify_url):</strong>{" "}
-                        {(siteBaseUrl || "https://your-domain.com").replace(/\/+$/, "")}/api/watchpay/notify
+                        {(siteBaseUrl || "https://1xpay.cc").replace(/\/+$/, "")}/api/watchpay/notify
                       </div>
                       <div>
                         <strong>Return (page_url):</strong>{" "}
-                        {(siteBaseUrl || "https://your-domain.com").replace(/\/+$/, "")}/pay-return
+                        {(siteBaseUrl || "https://1xpay.cc").replace(/\/+$/, "")}/pay-return
                       </div>
                     </div>
 
@@ -1690,7 +1690,7 @@ export default function AdminDashboardPage() {
                         USDT to INR Conversion Rate
                       </h2>
                       <p className="text-xs text-[#7B8492] mt-0.5">
-                        All USDT TRC20 &amp; BEP20 orders and 12% commissions are calculated in INR using this rate.
+                        All USDT TRC20 &amp; BEP20 orders and dynamic USDT commissions are calculated in INR using this rate.
                       </p>
                     </div>
                     <div className="flex items-end gap-2.5">
@@ -1856,7 +1856,14 @@ export default function AdminDashboardPage() {
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[#ECEFF4]">
-                        {data.tickets.map((t) => (
+                        {data.tickets.length === 0 ? (
+                          <tr>
+                            <td colSpan={5} className="px-4 py-8 text-center text-[#7B8492]">
+                              No support tickets found.
+                            </td>
+                          </tr>
+                        ) : (
+                          data.tickets.map((t) => (
                           <tr key={t.id} className="hover:bg-[#F8FAFC]">
                             <td className="px-4 py-3">
                               <div className="font-semibold">{t.user.name}</div>
@@ -1880,7 +1887,8 @@ export default function AdminDashboardPage() {
                               </div>
                             </td>
                           </tr>
-                        ))}
+                        ))
+                        )}
                       </tbody>
                     </table>
                   </div>

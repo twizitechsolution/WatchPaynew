@@ -273,7 +273,7 @@ async function main() {
         badge: "SECURITY NOTICE",
         title: "Protect Your Account & Earnings",
         message:
-          "Never share your password, Account PIN, or OTP with anyone. All account activations and deposits happen exclusively inside WatchPay.",
+          "Never share your password, Account PIN, or OTP with anyone. All account activations and deposits happen exclusively inside 1XPay.",
         buttonText: "Confirm & Next",
         isActive: true,
         sortOrder: 1,
@@ -312,7 +312,7 @@ async function main() {
     { key: "watchpay_mch_id", value: "" },
     { key: "watchpay_payin_key", value: "" },
     { key: "watchpay_pay_type", value: "101" },
-    { key: "site_base_url", value: "" },
+    { key: "site_base_url", value: "https://1xpay.cc" },
   ];
   for (const s of defaultSettings) {
     await prisma.systemSetting.upsert({

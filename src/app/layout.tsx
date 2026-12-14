@@ -3,6 +3,7 @@ import "./globals.css";
 import { ToastProvider } from "@/components/ToastProvider";
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://1xpay.cc"),
   title: "1XPay",
   description: "1XPay Mobile Fintech & Automated Settlement App",
 };
