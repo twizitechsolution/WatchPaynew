@@ -129,7 +129,26 @@ export async function POST() {
 
   const CRYPTO_AMOUNTS = [10, 12, 14, 18, 20, 24, 26, 30, 35, 50];
   const DEBIT_AMOUNTS = [204, 304, 350, 450, 506, 600, 750, 850, 950];
-  const canDebit = user.availableBalance >= 150;
+
+  // Track session order pool (ledger credits minus ledger debits) so debits never touch commission wallet
+  const sessionStart = user.sessionStartedAt ?? new Date(Date.now() - 60 * 60 * 1000);
+  const sessionTxs = await prisma.transaction.findMany({
+    where: {
+      userId: user.id,
+      createdAt: { gte: sessionStart },
+      type: { in: ["CREDIT", "DEBIT"] },
+    },
+    select: { type: true, direction: true, amount: true, orderAmount: true },
+  });
+  const sessionCredits = sessionTxs
+    .filter((t) => t.type === "CREDIT" && t.direction === "IN")
+    .reduce((sum, t) => sum + (t.orderAmount ?? t.amount), 0);
+  const sessionDebits = sessionTxs
+    .filter((t) => t.type === "DEBIT" && t.direction === "OUT")
+    .reduce((sum, t) => sum + t.amount, 0);
+  const sessionPool = Math.max(0, sessionCredits - sessionDebits);
+
+  const canDebit = sessionPool >= 150;
   const shouldDebit = canDebit && Math.random() < 0.3;
 
   let isDebit = false;
@@ -138,14 +157,14 @@ export async function POST() {
 
   if (shouldDebit) {
     if (isCrypto) {
-      const maxUsdt = Math.floor(user.availableBalance / usdtRate);
+      const maxUsdt = Math.floor(sessionPool / usdtRate);
       if (maxUsdt >= 2) {
         isDebit = true;
         usdtAmount = Math.min(maxUsdt, [2, 3, 4, 5, 6, 8, 10][Math.floor(Math.random() * 7)]);
         amount = Number((usdtAmount * usdtRate).toFixed(2));
       }
     } else {
-      const maxDebit = Math.floor(user.availableBalance);
+      const maxDebit = Math.floor(sessionPool);
       const eligible = DEBIT_AMOUNTS.filter((v) => v <= maxDebit);
       isDebit = true;
       amount =
@@ -210,19 +229,17 @@ export async function POST() {
       : `₹${commission.toLocaleString("en-IN")} commission (${ratePct}%) credited from ${accTypeLabel} (Volume: ₹${amount.toLocaleString("en-IN")})`;
 
   const result = await prisma.$transaction(async (tx) => {
-    const updatedUser = await tx.user.update({
-      where: { id: user.id },
-      data: isDebit
-        ? {
-            availableBalance: { decrement: amount },
-          }
-        : {
+    const updatedUser = isDebit
+      ? await tx.user.findUniqueOrThrow({ where: { id: user.id } })
+      : await tx.user.update({
+          where: { id: user.id },
+          data: {
             availableBalance: { increment: commission },
             todayCommission: { increment: commission },
             totalCommission: { increment: commission },
             todayVolume: { increment: amount },
           },
-    });
+        });
 
     const newTx = await tx.transaction.create({
       data: {

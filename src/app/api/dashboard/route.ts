@@ -210,15 +210,12 @@ export async function POST(request: Request) {
         : `Session Settlement via ${bankDisplay}`
     : "Session Settlement";
 
-  const debitDecrement = Math.min(user.availableBalance, remainingBalance);
-
   const settleResult = await prisma.$transaction(async (tx) => {
     const updatedUser = await tx.user.update({
       where: { id: user.id },
       data: {
         accountStatus: "STOPPED",
         sessionStartedAt: null,
-        ...(debitDecrement > 0 ? { availableBalance: { decrement: debitDecrement } } : {}),
       },
     });
 
