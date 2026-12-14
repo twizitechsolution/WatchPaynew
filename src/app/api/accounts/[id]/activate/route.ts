@@ -82,6 +82,19 @@ export async function POST(
       },
     });
 
+    await prisma.transaction.create({
+      data: {
+        userId: user.id,
+        linkedAccountId: account.id,
+        type: "DEPOSIT",
+        title: `Security Deposit - ${account.type}`,
+        amount: payable,
+        direction: "OUT",
+        status: "PENDING",
+        referenceId: mchOrderNo,
+      },
+    });
+
     const origin = resolveOrigin(request, settings.siteBaseUrl);
     const gw = await createWatchPayOrder(settings, {
       mchOrderNo,
@@ -92,14 +105,20 @@ export async function POST(
     });
 
     if (!gw.success || !gw.payInfo) {
-      await prisma.deposit.update({
-        where: { id: deposit.id },
-        data: {
-          status: "failed",
-          adminNote: gw.message || "Gateway rejected order",
-          processedAt: new Date(),
-        },
-      });
+      await prisma.$transaction([
+        prisma.deposit.update({
+          where: { id: deposit.id },
+          data: {
+            status: "failed",
+            adminNote: gw.message || "Gateway rejected order",
+            processedAt: new Date(),
+          },
+        }),
+        prisma.transaction.updateMany({
+          where: { userId: user.id, referenceId: mchOrderNo, type: "DEPOSIT" },
+          data: { status: "FAILED" },
+        }),
+      ]);
       return NextResponse.json(
         { success: false, message: gw.message || "Unable to start WatchPay payment" },
         { status: 400 }

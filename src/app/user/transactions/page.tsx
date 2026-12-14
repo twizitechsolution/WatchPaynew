@@ -24,19 +24,43 @@ export default function TransactionsPage() {
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const params = new URLSearchParams();
-    if (typeFilter !== "ALL") params.set("type", typeFilter);
-    if (query.trim()) params.set("q", query.trim());
+  const fetchTransactions = React.useCallback(
+    async (silent = false) => {
+      const params = new URLSearchParams();
+      if (typeFilter !== "ALL") params.set("type", typeFilter);
+      if (query.trim()) params.set("q", query.trim());
 
-    setLoading(true);
-    fetch(`/api/transactions?${params.toString()}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((d) => {
+      if (!silent) setLoading(true);
+      try {
+        const res = await fetch(`/api/transactions?${params.toString()}`, {
+          cache: "no-store",
+        });
+        const d = await res.json();
         if (d.success) setTransactions(d.transactions);
-      })
-      .finally(() => setLoading(false));
-  }, [typeFilter, query]);
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [typeFilter, query]
+  );
+
+  useEffect(() => {
+    void fetchTransactions(false);
+  }, [fetchTransactions]);
+
+  useEffect(() => {
+    const onLiveOrder = () => {
+      void fetchTransactions(true);
+    };
+    window.addEventListener("wp:live-order", onLiveOrder);
+    const interval = setInterval(() => {
+      void fetchTransactions(true);
+    }, 5000);
+    return () => {
+      window.removeEventListener("wp:live-order", onLiveOrder);
+      clearInterval(interval);
+    };
+  }, [fetchTransactions]);
 
   const totalIn = transactions
     .filter((t) => t.direction === "IN")
@@ -134,7 +158,20 @@ export default function TransactionsPage() {
                       <ArrowLeftRight className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#071940] truncate">{tx.title}</p>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-xs font-bold text-[#071940] truncate">{tx.title}</p>
+                        {tx.status !== "COMPLETED" && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${
+                              tx.status === "PENDING"
+                                ? "bg-[#FEF3C7] text-[#D97706]"
+                                : "bg-[#FEF2F2] text-[#DC2626]"
+                            }`}
+                          >
+                            {tx.status}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-[#7B8492] mt-0.5">
                         {formatDateTime(tx.createdAt)}
                       </p>

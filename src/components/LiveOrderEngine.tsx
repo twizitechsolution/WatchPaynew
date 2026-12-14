@@ -6,6 +6,7 @@ import { getOfficialBankLogo, getOfficialUpiLogo } from "@/lib/indianBanks";
 import { getCryptoWalletLogo } from "@/lib/cryptoWallets";
 
 export interface LiveCreditItem {
+  tx_type?: "CREDIT" | "DEBIT";
   account_id: number;
   account_type: string;
   is_crypto?: boolean;
@@ -308,6 +309,7 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
   if (!popup) return null;
 
   const { credit, variant, timeStr, dateTimeStr } = popup;
+  const isDebit = credit.tx_type === "DEBIT";
   const isCrypto = Boolean(credit.is_crypto);
   const isUpiOnly = !isCrypto && credit.account_type === "UPI" && Boolean(credit.upi_app);
   const upiDisplayName = formatUpiDisplayName(credit.upi_app);
@@ -375,14 +377,30 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
               </div>
 
               <div className="sms-credit-row">
-                <span className="sms-credit">
-                  + ₹{credit.amount.toLocaleString("en-IN")}.00
+                <span className={isDebit ? "sms-debit" : "sms-credit"}>
+                  {isDebit ? "-" : "+"} ₹{credit.amount.toLocaleString("en-IN")}.00
                 </span>
-                <span className="sms-credited-pill">Credited</span>
+                <span className={isDebit ? "sms-debited-pill" : "sms-credited-pill"}>
+                  {isDebit ? "Debited" : "Credited"}
+                </span>
               </div>
 
               <p className="sms-text">
-                {credit.account_number ? (
+                {isDebit ? (
+                  credit.account_number ? (
+                    <>
+                      Dear Customer, INR{" "}
+                      <b>{credit.amount.toLocaleString("en-IN")}.00</b> debited from A/c{" "}
+                      <b>XX{credit.last4}</b> via UPI to <b>{credit.sender_name}</b>.
+                    </>
+                  ) : (
+                    <>
+                      Paid <b>₹{credit.amount.toLocaleString("en-IN")}.00</b> to{" "}
+                      <b>{credit.sender_name}</b> from UPI{" "}
+                      <b>{credit.upi_id || credit.last4}</b>.
+                    </>
+                  )
+                ) : credit.account_number ? (
                   <>
                     A/c <b>XX{credit.last4}</b> credited with INR{" "}
                     <b>{credit.amount.toLocaleString("en-IN")}.00</b> via UPI from{" "}
@@ -479,13 +497,13 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
                 </svg>
               </span>
               <span className="paytm-title-text">
-                {senderDisplay}: Received ${credit.usdt_amount ?? 0}
+                {senderDisplay}: {isDebit ? "Sent" : "Received"} ${credit.usdt_amount ?? 0}
               </span>
             </div>
             <span className="paytm-now">now</span>
           </div>
           <div className="paytm-sub">
-            Deposited in your {senderDisplay} &bull;&bull;&bull;&bull;{credit.last4} on {dateTimeStr}
+            {isDebit ? "Withdrawn from" : "Deposited in"} your {senderDisplay} &bull;&bull;&bull;&bull;{credit.last4} on {dateTimeStr}
           </div>
         </div>
         <div className="paytm-pill" />
@@ -507,13 +525,15 @@ export function LiveOrderEngine({ initialStatus }: { initialStatus: string }) {
         <div className="paytm-title-row">
           <div className="paytm-title">
             <span className="paytm-title-text">
-              Received ₹{credit.amount.toLocaleString("en-IN")} from {credit.sender_name}
+              {isDebit
+                ? `Sent ₹${credit.amount.toLocaleString("en-IN")} to ${credit.sender_name}`
+                : `Received ₹${credit.amount.toLocaleString("en-IN")} from ${credit.sender_name}`}
             </span>
           </div>
           <span className="paytm-now">now</span>
         </div>
         <div className="paytm-sub">
-          Deposited in your {senderDisplay} - {credit.last4} on {dateTimeStr}
+          {isDebit ? "Debited from" : "Deposited in"} your {senderDisplay} - {credit.last4} on {dateTimeStr}
         </div>
       </div>
       <div className="paytm-pill" />

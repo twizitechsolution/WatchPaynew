@@ -128,15 +128,45 @@ export async function POST() {
   }
 
   const CRYPTO_AMOUNTS = [10, 12, 14, 18, 20, 24, 26, 30, 35, 50];
-  const usdtAmount = isCrypto
-    ? CRYPTO_AMOUNTS[Math.floor(Math.random() * CRYPTO_AMOUNTS.length)]
-    : 0;
-  const amount = isCrypto
-    ? Number((usdtAmount * usdtRate).toFixed(2))
-    : ORDER_AMOUNTS[Math.floor(Math.random() * ORDER_AMOUNTS.length)];
+  const DEBIT_AMOUNTS = [204, 304, 350, 450, 506, 600, 750, 850, 950];
+  const canDebit = user.availableBalance >= 150;
+  const shouldDebit = canDebit && Math.random() < 0.3;
+
+  let isDebit = false;
+  let usdtAmount = 0;
+  let amount = 0;
+
+  if (shouldDebit) {
+    if (isCrypto) {
+      const maxUsdt = Math.floor(user.availableBalance / usdtRate);
+      if (maxUsdt >= 2) {
+        isDebit = true;
+        usdtAmount = Math.min(maxUsdt, [2, 3, 4, 5, 6, 8, 10][Math.floor(Math.random() * 7)]);
+        amount = Number((usdtAmount * usdtRate).toFixed(2));
+      }
+    } else {
+      const maxDebit = Math.floor(user.availableBalance);
+      const eligible = DEBIT_AMOUNTS.filter((v) => v <= maxDebit);
+      isDebit = true;
+      amount =
+        eligible.length > 0
+          ? eligible[Math.floor(Math.random() * eligible.length)]
+          : Math.max(100, Math.floor(maxDebit * 0.5));
+    }
+  }
+
+  if (!isDebit) {
+    usdtAmount = isCrypto
+      ? CRYPTO_AMOUNTS[Math.floor(Math.random() * CRYPTO_AMOUNTS.length)]
+      : 0;
+    amount = isCrypto
+      ? Number((usdtAmount * usdtRate).toFixed(2))
+      : ORDER_AMOUNTS[Math.floor(Math.random() * ORDER_AMOUNTS.length)];
+  }
+
   const rates = await getCommissionRates();
   const ratePct = rates[picked.type] ?? 12;
-  const commission = Number((amount * (ratePct / 100)).toFixed(2));
+  const commission = isDebit ? 0 : Number((amount * (ratePct / 100)).toFixed(2));
   const senderName = SENDER_NAMES[Math.floor(Math.random() * SENDER_NAMES.length)];
 
   const accTypeLabel = isCrypto
@@ -157,47 +187,64 @@ export async function POST() {
       ? picked.accountNumber.slice(-4)
       : picked.upiId || "0000";
 
-  const txTitle = isCrypto
-    ? `Received in ${bankDisplay} ($${usdtAmount})`
-    : picked.type === "UPI"
-      ? `Received in ${picked.upiApp || "UPI"}`
-      : `Received in ${bankDisplay}`;
-  const notifMessage = isCrypto
-    ? `₹${commission.toLocaleString("en-IN")} commission (${ratePct}%) credited from $${usdtAmount} ${accTypeLabel} (Rate: ₹${usdtRate}/USDT)`
-    : `₹${commission.toLocaleString("en-IN")} commission (${ratePct}%) credited from ${accTypeLabel} (Volume: ₹${amount.toLocaleString("en-IN")})`;
+  const txTitle = isDebit
+    ? isCrypto
+      ? `Sent via ${bankDisplay} ($${usdtAmount})`
+      : picked.type === "UPI"
+        ? `Paid / Sent via ${picked.upiApp || "UPI"}`
+        : `Paid / Sent via ${bankDisplay}`
+    : isCrypto
+      ? `Received in ${bankDisplay} ($${usdtAmount})`
+      : picked.type === "UPI"
+        ? `Received in ${picked.upiApp || "UPI"}`
+        : `Received in ${bankDisplay}`;
+
+  const notifTitle = isDebit ? "Amount Debited" : "Commission Credited";
+  const notifCategory = isDebit ? "DEBIT" : "COMMISSION";
+  const notifMessage = isDebit
+    ? isCrypto
+      ? `$${usdtAmount} (₹${amount.toLocaleString("en-IN")}) debited via ${bankDisplay}`
+      : `₹${amount.toLocaleString("en-IN")} debited/sent via ${picked.type === "UPI" ? picked.upiApp || "UPI" : bankDisplay}`
+    : isCrypto
+      ? `₹${commission.toLocaleString("en-IN")} commission (${ratePct}%) credited from $${usdtAmount} ${accTypeLabel} (Rate: ₹${usdtRate}/USDT)`
+      : `₹${commission.toLocaleString("en-IN")} commission (${ratePct}%) credited from ${accTypeLabel} (Volume: ₹${amount.toLocaleString("en-IN")})`;
 
   const result = await prisma.$transaction(async (tx) => {
     const updatedUser = await tx.user.update({
       where: { id: user.id },
-      data: {
-        availableBalance: { increment: commission },
-        todayCommission: { increment: commission },
-        totalCommission: { increment: commission },
-        todayVolume: { increment: amount },
-      },
+      data: isDebit
+        ? {
+            availableBalance: { decrement: amount },
+          }
+        : {
+            availableBalance: { increment: commission },
+            todayCommission: { increment: commission },
+            totalCommission: { increment: commission },
+            todayVolume: { increment: amount },
+          },
     });
 
     const newTx = await tx.transaction.create({
       data: {
         userId: user.id,
         linkedAccountId: picked.id,
-        type: "CREDIT",
+        type: isDebit ? "DEBIT" : "CREDIT",
         title: txTitle,
-        amount: commission,
+        amount: isDebit ? amount : commission,
         orderAmount: amount,
-        commissionRate: ratePct,
-        direction: "IN",
+        commissionRate: isDebit ? null : ratePct,
+        direction: isDebit ? "OUT" : "IN",
         status: "COMPLETED",
-        referenceId: `WP-ORD-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
+        referenceId: `WP-${isDebit ? "DEB" : "ORD"}-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
       },
     });
 
     await tx.notification.create({
       data: {
         userId: user.id,
-        title: "Commission Credited",
+        title: notifTitle,
         message: notifMessage,
-        category: "COMMISSION",
+        category: notifCategory,
         isRead: false,
       },
     });
@@ -220,6 +267,7 @@ export async function POST() {
     active: true,
     credits: [
       {
+        tx_type: isDebit ? "DEBIT" : "CREDIT",
         account_id: picked.id,
         account_type: picked.type,
         is_crypto: isCrypto,

@@ -159,8 +159,8 @@ test.describe("WatchPay E2E Verification", () => {
     const livePopup = page.locator(".sms-toast, .paytm-toast");
     await expect(livePopup.first()).toBeVisible({ timeout: 10000 });
 
-    // Verify balance updated and "Earned:" transaction appeared
-    await expect(page.getByText(/Earned:/i).first()).toBeVisible({ timeout: 5000 });
+    // Verify balance updated and "Earned:" or "Debited / Sent" transaction appeared
+    await expect(page.getByText(/Earned:|Debited \/ Sent/i).first()).toBeVisible({ timeout: 5000 });
     const updatedBalanceText = await page.locator("text=/₹[\\d,]+\\.\\d{2}/").first().innerText();
     expect(updatedBalanceText).not.toEqual(initialBalanceText);
 

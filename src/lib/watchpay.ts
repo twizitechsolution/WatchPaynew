@@ -264,18 +264,28 @@ export async function approveDepositAtomically(params: {
     });
 
     const accLabel = deposit.linkedAccount?.type || "Account";
-    await tx.transaction.create({
-      data: {
+    const existingTx = await tx.transaction.updateMany({
+      where: {
         userId: deposit.userId,
-        linkedAccountId: deposit.linkedAccountId,
-        type: "DEPOSIT",
-        title: `Security Deposit - ${accLabel}`,
-        amount: deposit.amount,
-        direction: "OUT",
-        status: "COMPLETED",
         referenceId: deposit.mchOrderNo,
+        type: "DEPOSIT",
       },
+      data: { status: "COMPLETED" },
     });
+    if (existingTx.count === 0) {
+      await tx.transaction.create({
+        data: {
+          userId: deposit.userId,
+          linkedAccountId: deposit.linkedAccountId,
+          type: "DEPOSIT",
+          title: `Security Deposit - ${accLabel}`,
+          amount: deposit.amount,
+          direction: "OUT",
+          status: "COMPLETED",
+          referenceId: deposit.mchOrderNo,
+        },
+      });
+    }
 
     await tx.notification.create({
       data: {
@@ -353,7 +363,13 @@ export async function expireStalePendingDeposits(): Promise<{
           processedAt: new Date(),
         },
       });
-      if (res.count === 1) expired++;
+      if (res.count === 1) {
+        await prisma.transaction.updateMany({
+          where: { userId: dep.userId, referenceId: dep.mchOrderNo, type: "DEPOSIT" },
+          data: { status: "FAILED" },
+        });
+        expired++;
+      }
     }
   }
 

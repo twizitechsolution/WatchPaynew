@@ -57,6 +57,7 @@ interface DashboardData {
     orderAmount?: number | null;
     commissionRate?: number | null;
     direction: "IN" | "OUT";
+    status?: string;
     createdAt: string;
   }[];
   analytics: { day: string; credit: number; debit: number }[];
@@ -523,7 +524,20 @@ export default function DashboardPage() {
                       <ArrowLeftRight className="w-4 h-4" />
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#071940] truncate">{tx.title}</p>
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <p className="text-xs font-bold text-[#071940] truncate">{tx.title}</p>
+                        {tx.status && tx.status !== "COMPLETED" && (
+                          <span
+                            className={`px-1.5 py-0.5 rounded text-[9px] font-bold uppercase shrink-0 ${
+                              tx.status === "PENDING"
+                                ? "bg-[#FEF3C7] text-[#D97706]"
+                                : "bg-[#FEF2F2] text-[#DC2626]"
+                            }`}
+                          >
+                            {tx.status}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-[11px] text-[#7B8492] mt-0.5">
                         {formatDateTime(tx.createdAt)}
                       </p>

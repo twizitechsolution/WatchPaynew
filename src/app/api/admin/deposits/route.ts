@@ -40,14 +40,24 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ success: true, message: "Deposit approved & account activated" });
   }
 
-  await prisma.deposit.update({
-    where: { id: deposit.id },
-    data: {
-      status: "rejected",
-      adminNote: reason || "Rejected by Admin",
-      processedAt: new Date(),
-    },
-  });
+  await prisma.$transaction([
+    prisma.deposit.update({
+      where: { id: deposit.id },
+      data: {
+        status: "rejected",
+        adminNote: reason || "Rejected by Admin",
+        processedAt: new Date(),
+      },
+    }),
+    prisma.transaction.updateMany({
+      where: {
+        userId: deposit.userId,
+        referenceId: deposit.mchOrderNo,
+        type: "DEPOSIT",
+      },
+      data: { status: "REJECTED" },
+    }),
+  ]);
 
   return NextResponse.json({ success: true, message: "Deposit rejected" });
 }
