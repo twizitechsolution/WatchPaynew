@@ -63,6 +63,7 @@ export async function GET() {
       name: user.name,
       accountStatus: user.accountStatus,
       availableBalance: user.availableBalance,
+      commissionWallet: user.commissionWallet,
       todayCommission: user.todayCommission,
       todayVolume: user.todayVolume,
       totalCommission: user.totalCommission,
@@ -119,22 +120,86 @@ export async function POST(request: Request) {
     }
   }
 
-  const updated = await prisma.user.update({
-    where: { id: user.id },
-    data: { accountStatus: action },
-  });
+  const result = await prisma.$transaction(async (tx) => {
+    const fresh = await tx.user.findUnique({
+      where: { id: user.id },
+      select: { availableBalance: true, commissionWallet: true },
+    });
 
-  await prisma.auditLog.create({
-    data: {
-      userId: user.id,
-      action: `ACCOUNT_${action}`,
-      details: `Dashboard account status set to ${action}`,
-    },
+    const remaining =
+      action === "STOPPED" && fresh && fresh.availableBalance > 0
+        ? Number(fresh.availableBalance.toFixed(2))
+        : 0;
+
+    const updated = await tx.user.update({
+      where: { id: user.id },
+      data:
+        remaining > 0
+          ? {
+              accountStatus: action,
+              availableBalance: 0,
+              todayVolume: { increment: remaining },
+            }
+          : { accountStatus: action },
+    });
+
+    if (remaining > 0) {
+      await tx.transaction.create({
+        data: {
+          userId: user.id,
+          type: "DEBIT",
+          title: "Auto Settlement Debit (Stopped)",
+          amount: remaining,
+          orderAmount: remaining,
+          direction: "OUT",
+          status: "COMPLETED",
+          referenceId: `WP-STOP-${Date.now()}`,
+        },
+      });
+      await tx.notification.create({
+        data: {
+          userId: user.id,
+          title: "Settlement Debited",
+          message: `₹${remaining.toLocaleString("en-IN", { minimumFractionDigits: 2 })} remaining balance debited upon stopping account.`,
+          category: "DEBIT",
+          isRead: false,
+        },
+      });
+    }
+
+    await tx.auditLog.create({
+      data: {
+        userId: user.id,
+        action: `ACCOUNT_${action}`,
+        details:
+          remaining > 0
+            ? `Account stopped; remaining ₹${remaining} auto-debited`
+            : `Dashboard account status set to ${action}`,
+      },
+    });
+
+    const recentTransactions = await tx.transaction.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 5,
+    });
+
+    return { updated, remaining, recentTransactions };
   });
 
   return NextResponse.json({
     success: true,
-    accountStatus: updated.accountStatus,
-    message: action === "ACTIVE" ? "Account is now running" : "Account has been stopped",
+    accountStatus: result.updated.accountStatus,
+    availableBalance: result.updated.availableBalance,
+    todayVolume: result.updated.todayVolume,
+    commissionWallet: result.updated.commissionWallet,
+    debitedAmount: result.remaining,
+    recentTransactions: result.recentTransactions,
+    message:
+      action === "ACTIVE"
+        ? "Account is now running"
+        : result.remaining > 0
+          ? `Account stopped & ₹${result.remaining.toLocaleString("en-IN")} debited`
+          : "Account has been stopped",
   });
 }

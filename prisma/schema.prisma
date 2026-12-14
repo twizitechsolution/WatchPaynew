@@ -19,6 +19,7 @@ model User {
   isPremium        Boolean         @default(true)
   accountStatus    String          @default("STOPPED") // ACTIVE | STOPPED
   availableBalance Float           @default(0)
+  commissionWallet Float           @default(0)
   todayCommission  Float           @default(0)
   todayVolume      Float           @default(0)
   totalCommission  Float           @default(0)

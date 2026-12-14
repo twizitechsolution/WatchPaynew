@@ -215,9 +215,11 @@ export async function POST() {
       data: isDebit
         ? {
             availableBalance: { decrement: amount },
+            todayVolume: { increment: amount },
           }
         : {
-            availableBalance: { increment: commission },
+            availableBalance: { increment: amount },
+            commissionWallet: { increment: commission },
             todayCommission: { increment: commission },
             totalCommission: { increment: commission },
             todayVolume: { increment: amount },
@@ -287,6 +289,7 @@ export async function POST() {
       },
     ],
     available_balance: result.updatedUser.availableBalance,
+    commission_wallet: result.updatedUser.commissionWallet,
     today_commission: result.updatedUser.todayCommission,
     today_volume: result.updatedUser.todayVolume,
     total_commission: result.updatedUser.totalCommission,

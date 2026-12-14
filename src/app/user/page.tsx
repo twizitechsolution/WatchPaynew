@@ -143,7 +143,19 @@ export default function DashboardPage() {
       if (json.success && data) {
         setData({
           ...data,
-          user: { ...data.user, accountStatus: json.accountStatus },
+          user: {
+            ...data.user,
+            accountStatus: json.accountStatus,
+            availableBalance:
+              typeof json.availableBalance === "number"
+                ? json.availableBalance
+                : data.user.availableBalance,
+            todayVolume:
+              typeof json.todayVolume === "number"
+                ? json.todayVolume
+                : data.user.todayVolume,
+          },
+          recentTransactions: json.recentTransactions || data.recentTransactions,
         });
         window.dispatchEvent(
           new CustomEvent("wp:account-status", {
