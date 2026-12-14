@@ -61,11 +61,11 @@ export function AppShell({
       {showTopHeader && (
         <header className="sticky top-0 z-40 h-14 bg-white px-4 flex items-center justify-between border-b border-[#ECEFF4]">
           <Link href="/user" className="inline-flex items-center no-underline shrink-0">
-            <span className="px-3 py-1.5 rounded-xl bg-[#071940] inline-flex items-center shadow-xs">
+            <span className="px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#071940] to-[#092D70] inline-flex items-center shadow-xs shrink-0">
               <img
-                src="/assets/img/1xpay-logo.png"
+                src="/assets/img/1xpay-logo.png?v=2"
                 alt="1XPay"
-                className="h-6 w-auto object-contain shrink-0"
+                className="h-7 w-auto object-contain shrink-0"
               />
             </span>
           </Link>

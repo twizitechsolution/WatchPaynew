@@ -40,7 +40,7 @@ export function AuthHeroBanner({
       {/* Clean Executive Brand Header */}
       <div className="flex items-center justify-between mb-6 gap-3">
         <img
-          src="/assets/img/1xpay-logo.png"
+          src="/assets/img/1xpay-logo.png?v=2"
           alt="1XPay"
           className="h-7 w-auto object-contain shrink-0"
         />
@@ -79,10 +79,10 @@ export function AuthHeroBanner({
           </p>
         </div>
         <div className="px-1">
-          <p className="text-[15px] font-extrabold text-[#7DD3FC] tracking-tight leading-none">
+          <p className="text-[15px] font-extrabold text-white tracking-tight leading-none">
             Instant
           </p>
-          <p className="text-[10px] font-medium text-blue-100/75 mt-1.5">
+          <p className="text-[10px] font-medium text-white/85 mt-1.5">
             UPI &middot; IMPS &middot; USDT
           </p>
         </div>

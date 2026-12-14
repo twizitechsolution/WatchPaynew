@@ -56,7 +56,7 @@ export default function AdminLoginPage() {
             </div>
             <div>
               <img
-                src="/assets/img/1xpay-logo.png"
+                src="/assets/img/1xpay-logo.png?v=2"
                 alt="1XPay"
                 className="h-7 w-auto object-contain mb-0.5 shrink-0"
               />

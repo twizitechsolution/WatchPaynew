@@ -703,7 +703,7 @@ export default function AdminDashboardPage() {
       <aside className="hidden lg:flex lg:flex-col w-64 bg-[#071940] text-white shrink-0 sticky top-0 h-screen border-r border-[#0F2A5C]">
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
           <img
-            src="/assets/img/1xpay-logo.png"
+            src="/assets/img/1xpay-logo.png?v=2"
             alt="1XPay"
             className="h-7 w-auto object-contain shrink-0"
           />
@@ -762,7 +762,7 @@ export default function AdminDashboardPage() {
           <aside className="relative z-10 w-64 bg-[#071940] text-white flex flex-col h-full">
             <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
               <img
-                src="/assets/img/1xpay-logo.png"
+                src="/assets/img/1xpay-logo.png?v=2"
                 alt="1XPay"
                 className="h-7 w-auto object-contain shrink-0"
               />
