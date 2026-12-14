@@ -2,20 +2,9 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCommissionRates } from "@/lib/commissionRates";
+import { pickUniqueIndianName } from "@/lib/indianNames";
 
 const ORDER_AMOUNTS = [100, 150, 200, 300, 500, 700, 900, 1000, 1200, 1500];
-const SENDER_NAMES = [
-  "Zoya",
-  "Akriti",
-  "Sandeep",
-  "Amrita",
-  "Asif",
-  "Gagandeep",
-  "Navdeep Singh",
-  "Rachna",
-  "Rahul Sharma",
-  "Priya Verma",
-];
 
 const IFSC_BANK_MAP: Record<string, string> = {
   SBIN: "State Bank of India",
@@ -186,7 +175,13 @@ export async function POST() {
   const rates = await getCommissionRates();
   const ratePct = rates[picked.type] ?? 12;
   const commission = isDebit ? 0 : Number((amount * (ratePct / 100)).toFixed(2));
-  const senderName = SENDER_NAMES[Math.floor(Math.random() * SENDER_NAMES.length)];
+  const recentCounterparties = await prisma.transaction.findMany({
+    where: { userId: user.id, counterparty: { not: null } },
+    orderBy: { createdAt: "desc" },
+    take: 40,
+    select: { counterparty: true },
+  });
+  const senderName = pickUniqueIndianName(recentCounterparties.map((r) => r.counterparty));
 
   const accTypeLabel = isCrypto
     ? picked.type === "USDT_TRC20"

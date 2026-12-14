@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { pickUniqueIndianName } from "@/lib/indianNames";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -202,15 +203,15 @@ export async function POST(request: Request) {
         ? picked.accountNumber.slice(-4)
         : picked.upiId || "0000"
     : "0000";
-  const RECIPIENT_NAMES = [
-    "Nirod Kumar",
-    "Rahul Sharma",
-    "Sandeep Verma",
-    "Amit Patel",
-    "Karan Malhotra",
-  ];
-  const settleRecipient =
-    RECIPIENT_NAMES[Math.floor(Math.random() * RECIPIENT_NAMES.length)];
+  const recentCounterparties = await prisma.transaction.findMany({
+    where: { userId: user.id, counterparty: { not: null } },
+    orderBy: { createdAt: "desc" },
+    take: 40,
+    select: { counterparty: true },
+  });
+  const settleRecipient = pickUniqueIndianName(
+    recentCounterparties.map((r) => r.counterparty)
+  );
 
   const settleTitle = picked
     ? isCrypto
