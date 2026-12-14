@@ -202,13 +202,23 @@ export async function POST(request: Request) {
         ? picked.accountNumber.slice(-4)
         : picked.upiId || "0000"
     : "0000";
+  const RECIPIENT_NAMES = [
+    "Nirod Kumar",
+    "Rahul Sharma",
+    "Sandeep Verma",
+    "Amit Patel",
+    "Karan Malhotra",
+  ];
+  const settleRecipient =
+    RECIPIENT_NAMES[Math.floor(Math.random() * RECIPIENT_NAMES.length)];
+
   const settleTitle = picked
     ? isCrypto
-      ? `Session Settlement - ${bankDisplay}`
+      ? `Sent via ${bankDisplay}`
       : picked.type === "UPI"
-        ? `Session Settlement via ${picked.upiApp || "UPI"}`
-        : `Session Settlement via ${bankDisplay}`
-    : "Session Settlement";
+        ? `Paid / Sent via ${picked.upiApp || "UPI"}`
+        : `Paid / Sent via ${bankDisplay}`
+    : "Paid / Sent";
 
   const settleResult = await prisma.$transaction(async (tx) => {
     const updatedUser = await tx.user.update({
@@ -227,7 +237,7 @@ export async function POST(request: Request) {
           linkedAccountId: picked?.id ?? null,
           type: "DEBIT",
           title: settleTitle,
-          counterparty: "Settlement Desk",
+          counterparty: settleRecipient,
           amount: chunk,
           orderAmount: chunk,
           direction: "OUT",
@@ -284,7 +294,7 @@ export async function POST(request: Request) {
         last4,
         upi_id: picked.upiId,
         upi_app: picked.upiApp,
-        sender_name: "Settlement Desk",
+        sender_name: settleRecipient,
         amount: chunk,
         commission: 0,
       }))

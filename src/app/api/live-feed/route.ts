@@ -21,28 +21,13 @@ function getBankShortCode(bankName: string): string {
   return clean.slice(0, 6).toUpperCase() || "BANK";
 }
 
-export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const uidParam = searchParams.get("uid")?.trim();
-
-  let user = await getCurrentUser();
-  if (!user && uidParam) {
-    user = await prisma.user.findUnique({ where: { uid: uidParam } });
-  }
+export async function GET() {
+  const user = await getCurrentUser();
   if (!user) {
-    user =
-      (await prisma.user.findFirst({
-        where: { role: "USER", accountStatus: "ACTIVE" },
-        orderBy: { updatedAt: "desc" },
-      })) ||
-      (await prisma.user.findFirst({
-        where: { role: "USER" },
-        orderBy: { id: "asc" },
-      }));
-  }
-
-  if (!user) {
-    return NextResponse.json({ success: false, message: "No account found" }, { status: 404 });
+    return NextResponse.json(
+      { success: false, unauthenticated: true, message: "Please log in first" },
+      { status: 401 }
+    );
   }
 
   const activeAccount =
@@ -59,6 +44,7 @@ export async function GET(request: Request) {
     where: {
       userId: user.id,
       type: { in: ["CREDIT", "DEBIT"] },
+      counterparty: { not: null },
     },
     include: {
       linkedAccount: {
@@ -76,7 +62,7 @@ export async function GET(request: Request) {
       },
     },
     orderBy: { createdAt: "desc" },
-    take: 30,
+    take: 40,
   });
 
   const activeBankName =
@@ -130,7 +116,7 @@ export async function GET(request: Request) {
         id: t.id,
         type: t.type,
         title: t.title,
-        counterparty: t.counterparty || (t.direction === "IN" ? "Customer Payment" : "Settlement"),
+        counterparty: t.counterparty || "",
         amount: grossAmount,
         commission: t.direction === "IN" ? t.amount : 0,
         direction: t.direction,

@@ -1,7 +1,7 @@
 "use client";
 
 import React, { Suspense, useEffect, useRef, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import Link from "next/link";
 import {
   ArrowLeft,
   MoreVertical,
@@ -51,12 +51,10 @@ function formatSmsTime(iso: string): string {
 }
 
 function LiveSmsContent() {
-  const searchParams = useSearchParams();
-  const uid = searchParams.get("uid") || "";
-
   const [transactions, setTransactions] = useState<FeedTx[]>([]);
   const [activeAccount, setActiveAccount] = useState<ActiveAcc | null>(null);
   const [accountStatus, setAccountStatus] = useState<string>("STOPPED");
+  const [unauth, setUnauth] = useState(false);
   const [loading, setLoading] = useState(true);
 
   const lastSeenIdRef = useRef<number | null>(null);
@@ -67,16 +65,19 @@ function LiveSmsContent() {
 
     const load = async () => {
       try {
-        const qs = uid ? `?uid=${encodeURIComponent(uid)}` : "";
-        const res = await fetch(`/api/live-feed${qs}`, { cache: "no-store" });
+        const res = await fetch("/api/live-feed", { cache: "no-store" });
+        if (res.status === 401) {
+          if (active) setUnauth(true);
+          return;
+        }
         const data = await res.json();
         if (!active || !data?.success) return;
 
+        setUnauth(false);
         setAccountStatus(data.user?.accountStatus || "STOPPED");
         setActiveAccount(data.activeAccount || null);
 
         const list: FeedTx[] = data.transactions || [];
-        // Chronological order (oldest -> newest at bottom like SMS app)
         const chronological = [...list].reverse();
         setTransactions(chronological);
 
@@ -117,12 +118,12 @@ function LiveSmsContent() {
     };
 
     void load();
-    const timer = setInterval(load, 2500);
+    const timer = setInterval(load, 2000);
     return () => {
       active = false;
       clearInterval(timer);
     };
-  }, [uid]);
+  }, []);
 
   const headerBankName = activeAccount?.bankName || "State Bank of India";
   const headerLogo =
@@ -135,7 +136,7 @@ function LiveSmsContent() {
       <div className="w-full max-w-[430px] min-h-screen bg-[#0B0E14] text-white shadow-2xl flex flex-col relative">
         <LiveOrderEngine initialStatus={accountStatus} externalOnly />
 
-        {/* SMS Thread Header */}
+        {/* Clean Android Messages Header */}
         <header className="sticky top-0 z-30 bg-[#10141D] border-b border-[#1E2532] px-3.5 py-3 flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
             <button
@@ -149,14 +150,11 @@ function LiveSmsContent() {
             <img
               src={headerLogo}
               alt={headerBankName}
-              className="w-8 h-8 rounded-full bg-white p-0.5 object-contain shrink-0"
+              className="w-7 h-7 rounded-full bg-white p-0.5 object-contain shrink-0"
             />
-            <div className="min-w-0">
-              <h1 className="text-[15px] font-bold text-white truncate">{headerBankName}</h1>
-              <p className="text-[10px] text-slate-400">
-                {accountStatus === "ACTIVE" ? "● Live SMS Stream" : "Banking SMS Thread"}
-              </p>
-            </div>
+            <h1 className="text-[15px] font-medium text-white truncate">
+              {headerBankName}
+            </h1>
           </div>
 
           <button
@@ -170,7 +168,19 @@ function LiveSmsContent() {
 
         {/* SMS Message Bubbles */}
         <div className="flex-1 overflow-y-auto px-3.5 py-4 space-y-4">
-          {loading ? (
+          {unauth ? (
+            <div className="py-20 px-6 text-center space-y-3">
+              <p className="text-sm font-medium text-slate-300">
+                Sign in to sync your live Bank SMS feed
+              </p>
+              <Link
+                href="/login"
+                className="inline-flex items-center justify-center px-5 py-2.5 rounded-xl bg-[#0875D1] text-white text-xs font-semibold"
+              >
+                Go to Login
+              </Link>
+            </div>
+          ) : loading ? (
             <div className="space-y-3 animate-pulse">
               {[1, 2, 3].map((i) => (
                 <div key={i} className="h-24 rounded-2xl bg-[#161C27]" />
@@ -178,7 +188,7 @@ function LiveSmsContent() {
             </div>
           ) : transactions.length === 0 ? (
             <div className="py-20 text-center text-xs text-slate-400">
-              Waiting for incoming banking SMS...
+              No live banking SMS yet. Start Run Account in your dashboard to receive real-time SMS.
             </div>
           ) : (
             transactions.map((tx) => {
@@ -199,17 +209,17 @@ function LiveSmsContent() {
                     </div>
 
                     <div className="rounded-xl bg-[#0F131B] border border-[#222938] p-3 space-y-2">
-                      <div className="flex items-center gap-2 text-[11px] font-semibold text-slate-300 tracking-wide">
+                      <div className="flex items-center gap-2 text-[11px] font-normal text-slate-300 tracking-wide">
                         <CreditCard className="w-3.5 h-3.5 text-[#60A5FA]" />
                         <span>Transaction</span>
                       </div>
 
                       <div className="flex items-center justify-between gap-3">
-                        <p className="text-[13.5px] font-bold text-white truncate">
+                        <p className="text-[13.5px] font-medium text-white truncate">
                           {tx.counterparty}
                         </p>
                         <p
-                          className={`text-[14px] font-extrabold tabular-nums shrink-0 ${
+                          className={`text-[13.5px] font-semibold tabular-nums shrink-0 ${
                             isIn ? "text-[#22C55E]" : "text-[#FB923C]"
                           }`}
                         >
@@ -217,7 +227,7 @@ function LiveSmsContent() {
                         </p>
                       </div>
 
-                      <p className="text-[11px] text-slate-400 font-medium">
+                      <p className="text-[11px] text-slate-400">
                         {tx.accountNumber ? `Account xx${tx.last4}` : `UPI ${tx.last4}`}
                       </p>
                     </div>
