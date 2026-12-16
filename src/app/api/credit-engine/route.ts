@@ -3,6 +3,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { getCommissionRates } from "@/lib/commissionRates";
 import { pickUniqueIndianName } from "@/lib/indianNames";
+import { syncAndGetTodayStats } from "@/lib/dailyReset";
 
 const ORDER_AMOUNTS = [100, 150, 200, 300, 500, 700, 900, 1000, 1200, 1500];
 
@@ -275,6 +276,11 @@ export async function POST() {
     return { updatedUser, newTx, recentTransactions, unreadCount };
   });
 
+  const todayStats = await syncAndGetTodayStats(user.id, {
+    todayCommission: result.updatedUser.todayCommission,
+    todayVolume: result.updatedUser.todayVolume,
+  });
+
   return NextResponse.json({
     success: true,
     active: true,
@@ -300,8 +306,8 @@ export async function POST() {
       },
     ],
     available_balance: result.updatedUser.availableBalance,
-    today_commission: result.updatedUser.todayCommission,
-    today_volume: result.updatedUser.todayVolume,
+    today_commission: todayStats.todayCommission,
+    today_volume: todayStats.todayVolume,
     total_commission: result.updatedUser.totalCommission,
     total_withdraw: result.updatedUser.totalWithdraw,
     recentTransactions: result.recentTransactions,

@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { syncAndGetTodayStats } from "@/lib/dailyReset";
 
 export async function GET(request: Request) {
   const user = await getCurrentUser();
@@ -34,10 +35,15 @@ export async function GET(request: Request) {
     .filter((t) => t.direction === "OUT" && t.type === "DEBIT")
     .reduce((sum, t) => sum + t.amount, 0);
 
+  const todayStats = await syncAndGetTodayStats(user.id, {
+    todayCommission: user.todayCommission,
+    todayVolume: user.todayVolume,
+  });
+
   return NextResponse.json({
     success: true,
     transactions,
-    todayVolume: user.todayVolume,
+    todayVolume: todayStats.todayVolume,
     totalDebited,
     primaryAccount: primaryAccount
       ? {

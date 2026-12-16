@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { pickUniqueIndianName } from "@/lib/indianNames";
+import { syncAndGetTodayStats } from "@/lib/dailyReset";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -57,6 +58,11 @@ export async function GET() {
     }
   }
 
+  const todayStats = await syncAndGetTodayStats(user.id, {
+    todayCommission: user.todayCommission,
+    todayVolume: user.todayVolume,
+  });
+
   return NextResponse.json({
     success: true,
     user: {
@@ -64,8 +70,8 @@ export async function GET() {
       name: user.name,
       accountStatus: user.accountStatus,
       availableBalance: user.availableBalance,
-      todayCommission: user.todayCommission,
-      todayVolume: user.todayVolume,
+      todayCommission: todayStats.todayCommission,
+      todayVolume: todayStats.todayVolume,
       totalCommission: user.totalCommission,
       totalWithdraw: user.totalWithdraw,
       linkedAccountsCount: linkedAccounts.length,
@@ -301,6 +307,11 @@ export async function POST(request: Request) {
       }))
     : [];
 
+  const todayStats = await syncAndGetTodayStats(user.id, {
+    todayCommission: settleResult.updatedUser.todayCommission,
+    todayVolume: settleResult.updatedUser.todayVolume,
+  });
+
   return NextResponse.json({
     success: true,
     accountStatus: settleResult.updatedUser.accountStatus,
@@ -312,8 +323,8 @@ export async function POST(request: Request) {
     },
     settlementDebits,
     available_balance: settleResult.updatedUser.availableBalance,
-    today_commission: settleResult.updatedUser.todayCommission,
-    today_volume: settleResult.updatedUser.todayVolume,
+    today_commission: todayStats.todayCommission,
+    today_volume: todayStats.todayVolume,
     total_commission: settleResult.updatedUser.totalCommission,
     total_withdraw: settleResult.updatedUser.totalWithdraw,
     recentTransactions: settleResult.recentTransactions,

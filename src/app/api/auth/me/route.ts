@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { syncAndGetTodayStats } from "@/lib/dailyReset";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -10,6 +11,10 @@ export async function GET() {
 
   const unreadNotifications = await prisma.notification.count({
     where: { userId: user.id, isRead: false },
+  });
+  const todayStats = await syncAndGetTodayStats(user.id, {
+    todayCommission: user.todayCommission,
+    todayVolume: user.todayVolume,
   });
 
   return NextResponse.json({
@@ -24,8 +29,8 @@ export async function GET() {
       isPremium: user.isPremium,
       accountStatus: user.accountStatus,
       availableBalance: user.availableBalance,
-      todayCommission: user.todayCommission,
-      todayVolume: user.todayVolume,
+      todayCommission: todayStats.todayCommission,
+      todayVolume: todayStats.todayVolume,
       totalCommission: user.totalCommission,
       totalWithdraw: user.totalWithdraw,
       activeBonusCode: user.activeBonusCode,
