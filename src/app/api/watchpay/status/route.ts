@@ -39,14 +39,24 @@ export async function GET(request: Request) {
         include: { user: { select: { id: true } } },
       }))!;
     } else if (q?.failed) {
-      await prisma.deposit.updateMany({
-        where: { id: deposit.id, status: "pending" },
-        data: {
-          status: "failed",
-          adminNote: "Payment failed at WatchPay gateway",
-          processedAt: new Date(),
-        },
-      });
+      await prisma.$transaction([
+        prisma.deposit.updateMany({
+          where: { id: deposit.id, status: "pending" },
+          data: {
+            status: "failed",
+            adminNote: "Payment failed at WatchPay gateway",
+            processedAt: new Date(),
+          },
+        }),
+        prisma.transaction.updateMany({
+          where: {
+            userId: deposit.userId,
+            referenceId: deposit.mchOrderNo,
+            type: "DEPOSIT",
+          },
+          data: { status: "FAILED" },
+        }),
+      ]);
       deposit = (await prisma.deposit.findUnique({
         where: { id: deposit.id },
         include: { user: { select: { id: true } } },

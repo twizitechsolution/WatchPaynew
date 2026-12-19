@@ -63,7 +63,7 @@ export async function POST(
   const settings = await getWatchPaySettings();
 
   if (settings.enabled) {
-    if (!settings.baseUrl || !settings.mchId || !settings.payinKey) {
+    if (!settings.baseUrl || !settings.apiKey || !settings.apiSecret) {
       return NextResponse.json(
         { success: false, message: "WatchPay gateway credentials are not configured in Admin Panel." },
         { status: 500 }
@@ -99,9 +99,10 @@ export async function POST(
     const gw = await createWatchPayOrder(settings, {
       mchOrderNo,
       amount: payable,
+      userName: user.name || user.uid,
       notifyUrl: `${origin}/api/watchpay/notify`,
       pageUrl: `${origin}/pay-return?order=${encodeURIComponent(mchOrderNo)}`,
-      goodsName: "Security Deposit",
+      ext: `acc_${account.id}`,
     });
 
     if (!gw.success || !gw.payInfo) {

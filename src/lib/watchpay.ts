@@ -4,9 +4,8 @@ import { prisma } from "@/lib/prisma";
 export interface WatchPaySettings {
   enabled: boolean;
   baseUrl: string;
-  mchId: string;
-  payinKey: string;
-  payType: string;
+  apiKey: string;
+  apiSecret: string;
   siteBaseUrl: string;
 }
 
@@ -14,9 +13,8 @@ export async function getWatchPaySettings(): Promise<WatchPaySettings> {
   const keys = [
     "watchpay_enabled",
     "watchpay_base_url",
-    "watchpay_mch_id",
-    "watchpay_payin_key",
-    "watchpay_pay_type",
+    "watchpay_api_key",
+    "watchpay_api_secret",
     "site_base_url",
   ];
   const rows = await prisma.systemSetting.findMany({
@@ -26,39 +24,39 @@ export async function getWatchPaySettings(): Promise<WatchPaySettings> {
 
   return {
     enabled: map.get("watchpay_enabled") === "1",
-    baseUrl: (map.get("watchpay_base_url") || "https://api.wataiglobal.com").trim().replace(/\/+$/, ""),
-    mchId: (map.get("watchpay_mch_id") || "").trim(),
-    payinKey: (map.get("watchpay_payin_key") || "").trim(),
-    payType: (map.get("watchpay_pay_type") || "101").trim() || "101",
+    baseUrl: (map.get("watchpay_base_url") || "https://watchpay.cc").trim().replace(/\/+$/, ""),
+    apiKey: (map.get("watchpay_api_key") || "").trim(),
+    apiSecret: (map.get("watchpay_api_secret") || "").trim(),
     siteBaseUrl: (map.get("site_base_url") || "").trim().replace(/\/+$/, ""),
   };
 }
 
 export function watchpaySign(
   params: Record<string, string | number | boolean | null | undefined>,
-  merchantKey: string
+  apiSecret: string
 ): string {
-  const excluded = new Set(["sign", "sign_type", "signType"]);
   const filteredKeys = Object.keys(params)
     .filter((k) => {
-      if (excluded.has(k)) return false;
+      if (k === "sign") return false;
       const v = params[k];
-      return v !== null && v !== undefined && String(v) !== "";
+      if (v === null || v === undefined) return false;
+      const s = String(v);
+      return s !== "" && s !== "none" && s !== "null";
     })
     .sort();
 
   const pairs = filteredKeys.map((k) => `${k}=${String(params[k])}`);
-  const signSource = `${pairs.join("&")}&key=${merchantKey}`;
-  return crypto.createHash("md5").update(signSource, "utf8").digest("hex").toLowerCase();
+  const signSource = `${pairs.join("&")}&key=${apiSecret}`;
+  return crypto.createHash("sha256").update(signSource, "utf8").digest("hex").toLowerCase();
 }
 
 export function watchpayVerify(
   params: Record<string, string | number | boolean | null | undefined>,
-  merchantKey: string
+  apiSecret: string
 ): boolean {
   const incoming = String(params.sign || "").trim().toLowerCase();
-  if (!incoming || !merchantKey) return false;
-  const expected = watchpaySign(params, merchantKey);
+  if (!incoming || !apiSecret) return false;
+  const expected = watchpaySign(params, apiSecret);
   if (incoming.length !== expected.length) return false;
   return crypto.timingSafeEqual(Buffer.from(incoming), Buffer.from(expected));
 }
@@ -107,58 +105,61 @@ export async function createWatchPayOrder(
   input: {
     mchOrderNo: string;
     amount: number;
+    userName: string;
     notifyUrl: string;
     pageUrl: string;
-    goodsName?: string;
+    ext?: string;
   }
 ): Promise<WatchPayCreateResult> {
-  const payload: Record<string, string> = {
-    version: "1.0",
-    mch_id: settings.mchId,
+  const payload: Record<string, string | number> = {
+    merchant_order_id: input.mchOrderNo,
+    amount: Number(input.amount.toFixed(2)),
+    user_name: (input.userName || "Customer").slice(0, 60),
     notify_url: input.notifyUrl,
-    page_url: input.pageUrl,
-    mch_order_no: input.mchOrderNo,
-    pay_type: settings.payType || "101",
-    trade_amount: formatTradeAmount(input.amount),
-    order_date: formatKolkataDate(),
-    goods_name: (input.goodsName || "Wallet Recharge").slice(0, 50),
-    sign_type: "MD5",
+    redirect_url: input.pageUrl,
+    currency: "INR",
+    ...(input.ext ? { ext: input.ext } : {}),
   };
-  payload.sign = watchpaySign(payload, settings.payinKey);
+  payload.sign = watchpaySign(payload, settings.apiSecret);
 
-  const formBody = new URLSearchParams(payload).toString();
-  const res = await fetch(`${settings.baseUrl}/pay/web`, {
+  const res = await fetch(`${settings.baseUrl}/api/v1/pay/create`, {
     method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: formBody,
+    headers: {
+      "Content-Type": "application/json",
+      "X-Api-Key": settings.apiKey,
+      "X-Api-Secret": settings.apiSecret,
+    },
+    body: JSON.stringify(payload),
     signal: AbortSignal.timeout(10000),
   });
 
   const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
   if (!res.ok || !data) {
-    return { success: false, message: "Invalid response from WatchPay gateway" };
+    return {
+      success: false,
+      message:
+        (data && typeof (data.detail || data.message || data.error) === "string"
+          ? String(data.detail || data.message || data.error)
+          : null) || "Invalid response from WatchPay gateway",
+    };
   }
 
-  if (data.sign && !watchpayVerify(data as Record<string, string>, settings.payinKey)) {
-    return { success: false, message: "Gateway signature verification failed" };
-  }
-
-  if (
-    String(data.respCode || "") === "SUCCESS" &&
-    String(data.tradeResult || "") === "1" &&
-    typeof data.payInfo === "string" &&
-    data.payInfo.length > 0
-  ) {
+  const payUrl = typeof data.pay_url === "string" ? data.pay_url : "";
+  if (payUrl.length > 0) {
     return {
       success: true,
-      payInfo: data.payInfo,
-      orderNo: data.orderNo ? String(data.orderNo) : undefined,
+      payInfo: payUrl,
+      orderNo: data.gateway_order_no
+        ? String(data.gateway_order_no)
+        : data.order_id
+          ? String(data.order_id)
+          : undefined,
     };
   }
 
   return {
     success: false,
-    message: String(data.tradeMsg || data.respMsg || "WatchPay order creation failed"),
+    message: String(data.message || data.detail || "WatchPay order creation failed"),
   };
 }
 
@@ -173,45 +174,50 @@ export async function queryWatchPayOrder(
   settings: WatchPaySettings,
   mchOrderNo: string
 ): Promise<WatchPayQueryResult | null> {
-  if (!settings.enabled || !settings.baseUrl || !settings.mchId || !settings.payinKey) {
+  if (!settings.enabled || !settings.baseUrl || !settings.apiKey || !settings.apiSecret) {
     return null;
   }
 
   const payload: Record<string, string> = {
-    mch_id: settings.mchId,
-    mch_order_no: mchOrderNo,
-    sign_type: "MD5",
+    merchant_order_id: mchOrderNo,
   };
-  payload.sign = watchpaySign(payload, settings.payinKey);
-  const body = new URLSearchParams(payload).toString();
+  payload.sign = watchpaySign(payload, settings.apiSecret);
 
-  const endpoints = [`${settings.baseUrl}/pay/query`, `${settings.baseUrl}/query/pay`];
-  for (const url of endpoints) {
-    try {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-        signal: AbortSignal.timeout(2500),
-      });
-      if (res.status === 404) continue;
-      const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
-      if (!res.ok || !data) return null;
-      if (data.sign && !watchpayVerify(data as Record<string, string>, settings.payinKey)) {
-        return null;
-      }
-      const tradeResult = String(data.tradeResult || "");
-      return {
-        paid: tradeResult === "1",
-        failed: tradeResult === "2" || tradeResult === "3",
-        utrRef: data.utr ? String(data.utr) : data.merTransferId ? String(data.merTransferId) : undefined,
-        gatewayOrderNo: data.orderNo ? String(data.orderNo) : undefined,
-      };
-    } catch {
+  try {
+    const res = await fetch(`${settings.baseUrl}/api/v1/pay/query`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Api-Key": settings.apiKey,
+        "X-Api-Secret": settings.apiSecret,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(4000),
+    });
+    const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok || !data) return null;
+    if (
+      data.sign &&
+      !watchpayVerify(data as Record<string, string | number | boolean | null | undefined>, settings.apiSecret)
+    ) {
       return null;
     }
+    const status = String(data.status || "").toUpperCase();
+    return {
+      paid: status === "SUCCESS" || status === "PAID" || status === "COMPLETED",
+      failed: status === "FAILED" || status === "EXPIRED" || status === "CANCELLED",
+      utrRef: data.utr ? String(data.utr) : undefined,
+      gatewayOrderNo: data.gateway_order_no
+        ? String(data.gateway_order_no)
+        : data.platform_order_id
+          ? String(data.platform_order_id)
+          : data.order_id
+            ? String(data.order_id)
+            : undefined,
+    };
+  } catch {
+    return null;
   }
-  return null;
 }
 
 export async function approveDepositAtomically(params: {

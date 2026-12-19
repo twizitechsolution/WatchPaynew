@@ -271,11 +271,10 @@ export default function AdminDashboardPage() {
   const [rateMsg, setRateMsg] = useState("");
 
   const [wpEnabled, setWpEnabled] = useState("0");
-  const [wpBaseUrl, setWpBaseUrl] = useState("https://api.wataiglobal.com");
-  const [wpMchId, setWpMchId] = useState("");
-  const [wpPayinKey, setWpPayinKey] = useState("");
-  const [wpPayType, setWpPayType] = useState("101");
-  const [siteBaseUrl, setSiteBaseUrl] = useState("");
+  const [wpBaseUrl, setWpBaseUrl] = useState("https://watchpay.cc");
+  const [wpApiKey, setWpApiKey] = useState("");
+  const [wpApiSecret, setWpApiSecret] = useState("");
+  const [siteBaseUrl, setSiteBaseUrl] = useState("https://1xpay.cc");
   const [showWpKey, setShowWpKey] = useState(false);
   const [savingWp, setSavingWp] = useState(false);
   const [wpMsg, setWpMsg] = useState("");
@@ -325,9 +324,8 @@ export default function AdminDashboardPage() {
           }
           if (settingsJson.watchpay_enabled !== undefined) setWpEnabled(settingsJson.watchpay_enabled);
           if (settingsJson.watchpay_base_url !== undefined) setWpBaseUrl(settingsJson.watchpay_base_url);
-          if (settingsJson.watchpay_mch_id !== undefined) setWpMchId(settingsJson.watchpay_mch_id);
-          if (settingsJson.watchpay_payin_key !== undefined) setWpPayinKey(settingsJson.watchpay_payin_key);
-          if (settingsJson.watchpay_pay_type !== undefined) setWpPayType(settingsJson.watchpay_pay_type);
+          if (settingsJson.watchpay_api_key !== undefined) setWpApiKey(settingsJson.watchpay_api_key);
+          if (settingsJson.watchpay_api_secret !== undefined) setWpApiSecret(settingsJson.watchpay_api_secret);
           if (settingsJson.site_base_url !== undefined) setSiteBaseUrl(settingsJson.site_base_url);
         }
       }
@@ -451,9 +449,8 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({
           watchpay_enabled: wpEnabled,
           watchpay_base_url: wpBaseUrl,
-          watchpay_mch_id: wpMchId,
-          watchpay_payin_key: wpPayinKey,
-          watchpay_pay_type: wpPayType,
+          watchpay_api_key: wpApiKey,
+          watchpay_api_secret: wpApiSecret,
           site_base_url: siteBaseUrl,
         }),
       });
@@ -473,8 +470,8 @@ export default function AdminDashboardPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           watchpay_base_url: wpBaseUrl,
-          watchpay_mch_id: wpMchId,
-          watchpay_payin_key: wpPayinKey,
+          watchpay_api_key: wpApiKey,
+          watchpay_api_secret: wpApiSecret,
         }),
       });
       const json = await res.json();
@@ -1549,7 +1546,7 @@ export default function AdminDashboardPage() {
                           WatchPay Payin Gateway Integration
                         </h2>
                         <p className="text-xs text-[#7B8492] mt-0.5">
-                          Configure live Merchant ID, Payin Key, and test connectivity directly.
+                          Configure live WatchPay (watchpay.cc) API Key, API Secret, and test connectivity directly.
                         </p>
                       </div>
                       <select
@@ -1571,32 +1568,32 @@ export default function AdminDashboardPage() {
                           type="text"
                           value={wpBaseUrl}
                           onChange={(e) => setWpBaseUrl(e.target.value)}
-                          placeholder="https://api.wataiglobal.com"
+                          placeholder="https://watchpay.cc"
                           className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
                         />
                       </div>
                       <div>
                         <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
-                          Merchant ID (mch_id)
+                          API Key (X-Api-Key)
                         </label>
                         <input
                           type="text"
-                          value={wpMchId}
-                          onChange={(e) => setWpMchId(e.target.value)}
-                          placeholder="Enter Merchant ID"
+                          value={wpApiKey}
+                          onChange={(e) => setWpApiKey(e.target.value)}
+                          placeholder="Enter X-Api-Key"
                           className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
                         />
                       </div>
-                      <div>
+                      <div className="sm:col-span-2">
                         <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
-                          Payin Secret Key
+                          API Secret (X-Api-Secret)
                         </label>
                         <div className="relative">
                           <input
                             type={showWpKey ? "text" : "password"}
-                            value={wpPayinKey}
-                            onChange={(e) => setWpPayinKey(e.target.value)}
-                            placeholder="Enter Payin Key"
+                            value={wpApiSecret}
+                            onChange={(e) => setWpApiSecret(e.target.value)}
+                            placeholder="Enter X-Api-Secret"
                             className="w-full h-10 pl-3 pr-9 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
                           />
                           <button
@@ -1608,21 +1605,9 @@ export default function AdminDashboardPage() {
                           </button>
                         </div>
                       </div>
-                      <div>
-                        <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
-                          Pay Type (Default 101)
-                        </label>
-                        <input
-                          type="text"
-                          value={wpPayType}
-                          onChange={(e) => setWpPayType(e.target.value)}
-                          placeholder="101"
-                          className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-mono focus:outline-none focus:border-[#0875D1]"
-                        />
-                      </div>
                       <div className="sm:col-span-2">
                         <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
-                          Site Base URL Override (HTTPS origin for notify_url &amp; page_url)
+                          Site Base URL Override (HTTPS origin for notify_url &amp; redirect_url)
                         </label>
                         <input
                           type="text"
@@ -1640,7 +1625,7 @@ export default function AdminDashboardPage() {
                         {(siteBaseUrl || "https://1xpay.cc").replace(/\/+$/, "")}/api/watchpay/notify
                       </div>
                       <div>
-                        <strong>Return (page_url):</strong>{" "}
+                        <strong>Return (redirect_url):</strong>{" "}
                         {(siteBaseUrl || "https://1xpay.cc").replace(/\/+$/, "")}/pay-return
                       </div>
                     </div>
@@ -1650,7 +1635,7 @@ export default function AdminDashboardPage() {
                         <p className="text-xs font-semibold text-[#16A34A]">{wpMsg}</p>
                       ) : (
                         <span className="text-[11px] text-[#7B8492]">
-                          MD5 Signature: ASCII-sorted non-empty fields + &amp;key=...
+                          SHA256 Signature: ASCII-sorted non-empty fields + &amp;key=&lt;API_SECRET&gt;
                         </span>
                       )}
                       <div className="flex items-center gap-2">

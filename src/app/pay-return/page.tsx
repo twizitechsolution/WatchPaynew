@@ -26,11 +26,19 @@ function PayReturnContent() {
       return;
     }
 
-    fetch(`/api/watchpay/status?order=${encodeURIComponent(order)}`, { cache: "no-store" })
-      .then((r) => r.json())
-      .then((json) => {
+    let cancelled = false;
+    let attempts = 0;
+
+    const checkStatus = async () => {
+      try {
+        const res = await fetch(`/api/watchpay/status?order=${encodeURIComponent(order)}`, {
+          cache: "no-store",
+        });
+        const json = await res.json();
+        if (cancelled) return;
         if (!json.success) {
           setError(json.message || "Unable to verify payment status.");
+          setLoading(false);
           return;
         }
         setData({
@@ -39,12 +47,29 @@ function PayReturnContent() {
           mchOrderNo: json.mchOrderNo,
           utrRef: json.utrRef,
         });
-      })
-      .catch(() => setError("Network error verifying payment."))
-      .finally(() => setLoading(false));
+        setLoading(false);
+
+        if (json.status === "pending" && attempts < 6) {
+          attempts++;
+          setTimeout(() => {
+            if (!cancelled) void checkStatus();
+          }, 2500);
+        }
+      } catch {
+        if (!cancelled) {
+          setError("Network error verifying payment.");
+          setLoading(false);
+        }
+      }
+    };
+
+    void checkStatus();
+    return () => {
+      cancelled = true;
+    };
   }, [order]);
 
-  // Auto-redirect after 2 seconds when approved
+  // Auto-redirect after 1.5 seconds when approved
   useEffect(() => {
     if (!data || data.status !== "approved") return;
     const timer = setTimeout(() => {
@@ -57,7 +82,7 @@ function PayReturnContent() {
       } catch {
         window.location.href = "/user/accounts";
       }
-    }, 2000);
+    }, 1500);
     return () => clearTimeout(timer);
   }, [data]);
 

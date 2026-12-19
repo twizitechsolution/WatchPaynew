@@ -308,10 +308,9 @@ async function main() {
     { key: "rate_USDT_TRC20", value: "14" },
     { key: "rate_USDT_BEP20", value: "14" },
     { key: "watchpay_enabled", value: "0" },
-    { key: "watchpay_base_url", value: "https://api.wataiglobal.com" },
-    { key: "watchpay_mch_id", value: "" },
-    { key: "watchpay_payin_key", value: "" },
-    { key: "watchpay_pay_type", value: "101" },
+    { key: "watchpay_base_url", value: "https://watchpay.cc" },
+    { key: "watchpay_api_key", value: "" },
+    { key: "watchpay_api_secret", value: "" },
     { key: "site_base_url", value: "https://1xpay.cc" },
   ];
   for (const s of defaultSettings) {

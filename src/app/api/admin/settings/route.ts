@@ -7,9 +7,8 @@ const WATCHPAY_KEYS = [
   "USDT_INR_RATE",
   "watchpay_enabled",
   "watchpay_base_url",
-  "watchpay_mch_id",
-  "watchpay_payin_key",
-  "watchpay_pay_type",
+  "watchpay_api_key",
+  "watchpay_api_secret",
   "site_base_url",
 ] as const;
 
@@ -31,10 +30,9 @@ export async function GET() {
     usdtRate: Number(map.get("USDT_INR_RATE") || 100) || 100,
     rates,
     watchpay_enabled: map.get("watchpay_enabled") || "0",
-    watchpay_base_url: map.get("watchpay_base_url") || "https://api.wataiglobal.com",
-    watchpay_mch_id: map.get("watchpay_mch_id") || "",
-    watchpay_payin_key: map.get("watchpay_payin_key") || "",
-    watchpay_pay_type: map.get("watchpay_pay_type") || "101",
+    watchpay_base_url: map.get("watchpay_base_url") || "https://watchpay.cc",
+    watchpay_api_key: map.get("watchpay_api_key") || "",
+    watchpay_api_secret: map.get("watchpay_api_secret") || "",
     site_base_url: map.get("site_base_url") || "",
   });
 }
@@ -75,22 +73,16 @@ export async function POST(request: Request) {
       value: String(body.watchpay_base_url).trim().replace(/\/+$/, ""),
     });
   }
-  if (body.watchpay_mch_id !== undefined) {
+  if (body.watchpay_api_key !== undefined) {
     stringUpdates.push({
-      key: "watchpay_mch_id",
-      value: String(body.watchpay_mch_id).trim(),
+      key: "watchpay_api_key",
+      value: String(body.watchpay_api_key).trim(),
     });
   }
-  if (body.watchpay_payin_key !== undefined) {
+  if (body.watchpay_api_secret !== undefined) {
     stringUpdates.push({
-      key: "watchpay_payin_key",
-      value: String(body.watchpay_payin_key).trim(),
-    });
-  }
-  if (body.watchpay_pay_type !== undefined) {
-    stringUpdates.push({
-      key: "watchpay_pay_type",
-      value: String(body.watchpay_pay_type).trim() || "101",
+      key: "watchpay_api_secret",
+      value: String(body.watchpay_api_secret).trim(),
     });
   }
   if (body.site_base_url !== undefined) {
