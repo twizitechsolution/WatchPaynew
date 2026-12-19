@@ -3,7 +3,20 @@
 import React, { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ShieldCheck, ArrowLeft, CreditCard, Check, Lock, Zap, Landmark, Wallet } from "lucide-react";
+import {
+  ShieldCheck,
+  ArrowLeft,
+  CreditCard,
+  Check,
+  Lock,
+  Zap,
+  Landmark,
+  Wallet,
+  Copy,
+  Download,
+  ExternalLink,
+  Clock,
+} from "lucide-react";
 
 const PAYMENT_CHANNELS = [
   {
@@ -38,6 +51,17 @@ const PAYMENT_CHANNELS = [
 import { formatINR } from "@/lib/format";
 import { useToast } from "@/components/ToastProvider";
 
+interface CashierDetails {
+  upi: string;
+  upiLink: string;
+  qrDataUrl: string;
+  paytmLink?: string;
+  phonepeLink?: string;
+  amount: number;
+  remark?: string;
+  countDown: number;
+  cashierOrderNo: string;
+}
 interface AccountInfo {
   id: number;
   type: string;
@@ -65,7 +89,9 @@ function ActivateAccountContent() {
   const [pendingOrder, setPendingOrder] = useState<{
     mchOrderNo: string;
     payUrl: string;
+    cashier?: CashierDetails | null;
   } | null>(null);
+  const [countdown, setCountdown] = useState<number>(0);
   const [checkingStatus, setCheckingStatus] = useState(false);
   const [utrInput, setUtrInput] = useState("");
   const [submittingUtr, setSubmittingUtr] = useState(false);
@@ -86,6 +112,15 @@ function ActivateAccountContent() {
       })
       .finally(() => setLoading(false));
   }, [accountId]);
+
+  useEffect(() => {
+    if (!pendingOrder?.cashier?.countDown) return;
+    setCountdown(pendingOrder.cashier.countDown);
+    const t = setInterval(() => {
+      setCountdown((prev) => (prev > 0 ? prev - 1 : 0));
+    }, 1000);
+    return () => clearInterval(t);
+  }, [pendingOrder]);
 
   useEffect(() => {
     if (!pendingOrder) return;
@@ -195,25 +230,27 @@ function ActivateAccountContent() {
   async function handlePayDeposit() {
     if (!account) return;
     setSubmitting(true);
-    // Open tab synchronously on user click so browsers never block it as a popup
-    const payWin = window.open("", "_blank");
     try {
       const res = await fetch(`/api/accounts/${account.id}/activate`, {
         method: "POST",
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
-        try {
-          payWin?.close();
-        } catch {
-          // ignore
-        }
         showToast(data.message || "Activation failed", "error");
         return;
       }
+      if (data.cashier && data.mchOrderNo) {
+        // Render native in-app 1XPay UPI Cashier (avoids external iframe X-Frame-Options errors)
+        setPendingOrder({
+          mchOrderNo: data.mchOrderNo,
+          payUrl: data.redirectUrl || "",
+          cashier: data.cashier,
+        });
+        return;
+      }
       if (data.redirectUrl) {
+        const payWin = window.open(data.redirectUrl, "_blank");
         if (payWin && !payWin.closed && data.mchOrderNo) {
-          payWin.location.href = data.redirectUrl;
           payWindowRef.current = payWin;
           setPendingOrder({
             mchOrderNo: data.mchOrderNo,
@@ -224,18 +261,8 @@ function ActivateAccountContent() {
         window.location.href = data.redirectUrl;
         return;
       }
-      try {
-        payWin?.close();
-      } catch {
-        // ignore
-      }
       router.push("/user/accounts");
     } catch {
-      try {
-        payWin?.close();
-      } catch {
-        // ignore
-      }
       showToast("Network error starting payment", "error");
     } finally {
       setSubmitting(false);
@@ -416,31 +443,129 @@ function ActivateAccountContent() {
           </div>
 
           {pendingOrder ? (
-            <div className="p-4 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] space-y-3 text-center">
-              <div className="flex items-center justify-center gap-2 text-[#92400E] text-xs font-bold">
-                <span className="w-2 h-2 rounded-full bg-[#D97706] animate-ping" />
-                Waiting for Payment Confirmation...
+            <div className="p-4 rounded-2xl bg-[#F8FAFC] border border-[#DCE6F5] space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-[#071940] text-xs font-bold">
+                  <span className="w-2 h-2 rounded-full bg-[#16A34A] animate-ping" />
+                  {pendingOrder.cashier ? "Scan QR or Pay via UPI" : "Waiting for Payment Confirmation..."}
+                </div>
+                {pendingOrder.cashier && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#FFFBEB] border border-[#FDE68A] text-[#B45309] text-[11px] font-bold tabular-nums">
+                    <Clock className="w-3 h-3" />
+                    {String(Math.floor(countdown / 60)).padStart(2, "0")}:
+                    {String(countdown % 60).padStart(2, "0")}
+                  </span>
+                )}
               </div>
-              <p className="text-[11px] text-[#78350F] leading-relaxed">
-                Complete your payment in the opened gateway tab, then submit your UTR there (or directly below). This page automatically verifies and activates your account.
-              </p>
-              <form onSubmit={handleSubmitUtr} className="flex gap-2">
-                <input
-                  type="text"
-                  value={utrInput}
-                  onChange={(e) => setUtrInput(e.target.value)}
-                  placeholder="Enter 12-digit UTR (optional)"
-                  className="flex-1 h-9 px-3 rounded-xl bg-white border border-[#FCD34D] text-xs text-[#071940] font-mono focus:outline-none focus:border-[#0875D1]"
-                />
-                <button
-                  type="submit"
-                  disabled={submittingUtr}
-                  className="h-9 px-3 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60 shrink-0"
-                >
-                  {submittingUtr ? "..." : "Submit UTR"}
-                </button>
+
+              {pendingOrder.cashier ? (
+                <div className="space-y-3.5">
+                  {/* Scannable UPI QR Code */}
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] p-4 flex flex-col items-center gap-2.5 shadow-2xs">
+                    <img
+                      src={pendingOrder.cashier.qrDataUrl}
+                      alt="UPI Payment QR Code"
+                      className="w-44 h-44 object-contain rounded-xl border border-[#F1F5F9]"
+                    />
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={pendingOrder.cashier.qrDataUrl}
+                        download={`1xpay-qr-${pendingOrder.mchOrderNo}.png`}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#F1F5F9] hover:bg-[#E2E8F0] text-[#071940] text-[11px] font-semibold transition"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        Save QR
+                      </a>
+                      <a
+                        href={pendingOrder.cashier.upiLink}
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0875D1] hover:bg-[#092D70] text-white text-[11px] font-semibold transition"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        Open UPI App
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Quick UPI App Deep Links */}
+                  {(pendingOrder.cashier.paytmLink || pendingOrder.cashier.phonepeLink) && (
+                    <div className="grid grid-cols-2 gap-2">
+                      {pendingOrder.cashier.paytmLink && (
+                        <a
+                          href={pendingOrder.cashier.paytmLink}
+                          className="h-10 rounded-xl bg-white border border-[#ECEFF4] hover:border-[#0875D1] flex items-center justify-center gap-2 text-xs font-bold text-[#071940] transition"
+                        >
+                          <img src="/assets/img/upi/paytm.png" alt="Paytm" className="w-4 h-4 object-contain" />
+                          Pay with Paytm
+                        </a>
+                      )}
+                      {pendingOrder.cashier.phonepeLink && (
+                        <a
+                          href={pendingOrder.cashier.phonepeLink}
+                          className="h-10 rounded-xl bg-white border border-[#ECEFF4] hover:border-[#0875D1] flex items-center justify-center gap-2 text-xs font-bold text-[#071940] transition"
+                        >
+                          <img src="/assets/img/upi/phonepe.png" alt="PhonePe" className="w-4 h-4 object-contain" />
+                          Pay with PhonePe
+                        </a>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Copyable UPI ID & Remark */}
+                  <div className="bg-white rounded-xl border border-[#ECEFF4] p-3 space-y-2 text-xs">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[#64748B]">UPI ID</span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          navigator.clipboard?.writeText(pendingOrder.cashier!.upi);
+                          showToast("UPI ID copied", "success");
+                        }}
+                        className="inline-flex items-center gap-1.5 font-mono font-bold text-[#071940] hover:text-[#0875D1] cursor-pointer"
+                      >
+                        {pendingOrder.cashier.upi}
+                        <Copy className="w-3.5 h-3.5 text-[#0875D1]" />
+                      </button>
+                    </div>
+                    {pendingOrder.cashier.remark && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[#64748B]">Remark / Ref</span>
+                        <span className="font-mono font-semibold text-[#334155]">
+                          {pendingOrder.cashier.remark}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <p className="text-[11px] text-[#64748B] leading-relaxed text-center">
+                  Complete your payment in the opened gateway tab, then enter your 12-digit UTR below.
+                </p>
+              )}
+
+              {/* Direct UTR Submission & Instant Verification */}
+              <form onSubmit={handleSubmitUtr} className="space-y-2">
+                <label className="block text-[11px] font-bold text-[#071940]">
+                  Enter 12-Digit UTR After Payment
+                </label>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={utrInput}
+                    onChange={(e) => setUtrInput(e.target.value)}
+                    placeholder="e.g. 435612345678"
+                    className="flex-1 h-10 px-3 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#071940] font-mono focus:outline-none focus:border-[#0875D1]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={submittingUtr}
+                    className="h-10 px-4 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60 shrink-0"
+                  >
+                    {submittingUtr ? "Verifying..." : "Submit UTR"}
+                  </button>
+                </div>
               </form>
-              <div className="flex flex-col gap-2 pt-1">
+
+              <div className="flex flex-col gap-2 pt-1 text-center">
                 <button
                   type="button"
                   disabled={checkingStatus}
@@ -449,14 +574,16 @@ function ActivateAccountContent() {
                 >
                   {checkingStatus ? "Checking Status..." : "I've Paid — Check Status Now"}
                 </button>
-                <a
-                  href={pendingOrder.payUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-[11px] font-semibold text-[#0875D1] hover:underline"
-                >
-                  Re-open Payment Gateway Page &rarr;
-                </a>
+                {pendingOrder.payUrl && (
+                  <a
+                    href={pendingOrder.payUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] font-semibold text-[#64748B] hover:text-[#0875D1] hover:underline"
+                  >
+                    Open External Gateway Page &rarr;
+                  </a>
+                )}
               </div>
             </div>
           ) : (

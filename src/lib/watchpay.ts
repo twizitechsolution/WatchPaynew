@@ -1,4 +1,5 @@
 import crypto from "crypto";
+import QRCode from "qrcode";
 import { prisma } from "@/lib/prisma";
 
 export interface WatchPaySettings {
@@ -214,6 +215,87 @@ export async function queryWatchPayOrder(
           : data.order_id
             ? String(data.order_id)
             : undefined,
+    };
+  } catch {
+    return null;
+  }
+}
+
+export interface WatchPayCashierDetails {
+  upi: string;
+  upiLink: string;
+  qrDataUrl: string;
+  paytmLink?: string;
+  phonepeLink?: string;
+  amount: number;
+  remark?: string;
+  countDown: number;
+  cashierOrderNo: string;
+}
+
+export async function resolveCashierDetails(
+  payUrl: string
+): Promise<WatchPayCashierDetails | null> {
+  try {
+    let orderNo = "";
+    const directMatch = payUrl.match(/orderNo=([A-Za-z0-9_-]+)/);
+    if (directMatch) {
+      orderNo = directMatch[1];
+    } else {
+      const pageRes = await fetch(payUrl, {
+        signal: AbortSignal.timeout(5000),
+      });
+      const html = await pageRes.text();
+      const iframeMatch = html.match(/fast\.to-wallet\.com[^"'<>]*orderNo=([A-Za-z0-9_-]+)/i);
+      if (iframeMatch) {
+        orderNo = iframeMatch[1];
+      }
+    }
+
+    if (!orderNo) return null;
+
+    const apiRes = await fetch("https://fast.to-wallet.com/prod-api/api/wallet/getOrder", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ orderNo }),
+      signal: AbortSignal.timeout(5000),
+    });
+    const json = (await apiRes.json().catch(() => null)) as {
+      code?: number;
+      data?: {
+        upi?: string;
+        payUrl?: string;
+        payAmount?: number;
+        amount?: number;
+        remark?: string;
+        countDown?: number;
+        payUpiLinkList?: {
+          paytm?: string;
+          phonepe?: string;
+          upi?: string;
+        };
+      };
+    } | null;
+
+    const d = json?.data;
+    if (!d || !d.upi || !d.payUrl) return null;
+
+    const qrDataUrl = await QRCode.toDataURL(d.payUrl, {
+      width: 240,
+      margin: 1,
+      color: { dark: "#071940", light: "#FFFFFF" },
+    });
+
+    return {
+      upi: d.upi,
+      upiLink: d.payUpiLinkList?.upi || d.payUrl,
+      qrDataUrl,
+      paytmLink: d.payUpiLinkList?.paytm,
+      phonepeLink: d.payUpiLinkList?.phonepe,
+      amount: Number(d.payAmount ?? d.amount ?? 0),
+      remark: d.remark || orderNo,
+      countDown: Number(d.countDown ?? 240),
+      cashierOrderNo: orderNo,
     };
   } catch {
     return null;

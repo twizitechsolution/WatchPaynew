@@ -6,6 +6,7 @@ import {
   createWatchPayOrder,
   expireStalePendingDeposits,
   getWatchPaySettings,
+  resolveCashierDetails,
   resolveOrigin,
 } from "@/lib/watchpay";
 
@@ -133,10 +134,13 @@ export async function POST(
       });
     }
 
+    const cashier = await resolveCashierDetails(gw.payInfo);
+
     return NextResponse.json({
       success: true,
       redirectUrl: gw.payInfo,
       mchOrderNo,
+      cashier,
     });
   }
 
