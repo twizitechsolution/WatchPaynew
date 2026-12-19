@@ -62,6 +62,12 @@ function ActivateAccountContent() {
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [selectedChannel, setSelectedChannel] = useState<string>("WATCHPAY");
+  const [pendingOrder, setPendingOrder] = useState<{
+    mchOrderNo: string;
+    payUrl: string;
+  } | null>(null);
+  const [checkingStatus, setCheckingStatus] = useState(false);
+  const payWindowRef = React.useRef<Window | null>(null);
 
   useEffect(() => {
     if (!accountId) {
@@ -79,6 +85,73 @@ function ActivateAccountContent() {
       .finally(() => setLoading(false));
   }, [accountId]);
 
+  useEffect(() => {
+    if (!pendingOrder) return;
+    let active = true;
+
+    const checkNow = async () => {
+      try {
+        const res = await fetch(
+          `/api/watchpay/status?order=${encodeURIComponent(pendingOrder.mchOrderNo)}`,
+          { cache: "no-store" }
+        );
+        const json = await res.json();
+        if (!active || !json?.success) return;
+
+        if (json.status === "approved") {
+          try {
+            payWindowRef.current?.close();
+          } catch {
+            // ignore cross-origin close error
+          }
+          showToast("Payment verified! Account activated.", "success");
+          router.push("/user/accounts");
+          router.refresh();
+        } else if (json.status === "failed" || json.status === "rejected") {
+          setPendingOrder(null);
+          showToast("Payment failed or cancelled. Please try again.", "error");
+        }
+      } catch {
+        // ignore transient network errors
+      }
+    };
+
+    const timer = setInterval(checkNow, 2500);
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
+  }, [pendingOrder, router, showToast]);
+
+  async function handleManualCheck() {
+    if (!pendingOrder) return;
+    setCheckingStatus(true);
+    try {
+      const res = await fetch(
+        `/api/watchpay/status?order=${encodeURIComponent(pendingOrder.mchOrderNo)}`,
+        { cache: "no-store" }
+      );
+      const json = await res.json();
+      if (json?.success && json.status === "approved") {
+        try {
+          payWindowRef.current?.close();
+        } catch {
+          // ignore
+        }
+        showToast("Payment verified! Account activated.", "success");
+        router.push("/user/accounts");
+        router.refresh();
+      } else if (json?.status === "failed" || json?.status === "rejected") {
+        setPendingOrder(null);
+        showToast("Payment failed or cancelled.", "error");
+      } else {
+        showToast("Waiting for gateway confirmation...", "info");
+      }
+    } finally {
+      setCheckingStatus(false);
+    }
+  }
+
   async function handlePayDeposit() {
     if (!account) return;
     setSubmitting(true);
@@ -92,6 +165,15 @@ function ActivateAccountContent() {
         return;
       }
       if (data.redirectUrl) {
+        const payWin = window.open(data.redirectUrl, "_blank");
+        if (payWin && !payWin.closed && data.mchOrderNo) {
+          payWindowRef.current = payWin;
+          setPendingOrder({
+            mchOrderNo: data.mchOrderNo,
+            payUrl: data.redirectUrl,
+          });
+          return;
+        }
         window.location.href = data.redirectUrl;
         return;
       }
@@ -274,19 +356,49 @@ function ActivateAccountContent() {
             )}
           </div>
 
-          <button
-            type="button"
-            disabled={submitting || account.status !== "PENDING_ACTIVATION"}
-            onClick={handlePayDeposit}
-            className="w-full h-12 rounded-2xl font-bold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-[0_8px_20px_rgba(9,45,112,0.22)]"
-          >
-            <Lock className="w-4 h-4" />
-            {submitting
-              ? "Connecting to Gateway..."
-              : account.status !== "PENDING_ACTIVATION"
-              ? "Already Activated"
-              : `PAY ${formatINR(payable)} SECURELY`}
-          </button>
+          {pendingOrder ? (
+            <div className="p-4 rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] space-y-3 text-center">
+              <div className="flex items-center justify-center gap-2 text-[#92400E] text-xs font-bold">
+                <span className="w-2 h-2 rounded-full bg-[#D97706] animate-ping" />
+                Waiting for Payment Confirmation...
+              </div>
+              <p className="text-[11px] text-[#78350F] leading-relaxed">
+                Complete your payment &amp; submit UTR in the opened gateway tab. This page will automatically verify and activate your account.
+              </p>
+              <div className="flex flex-col gap-2 pt-1">
+                <button
+                  type="button"
+                  disabled={checkingStatus}
+                  onClick={handleManualCheck}
+                  className="w-full h-11 rounded-xl font-bold text-white text-xs wp-fintech-card hover:opacity-95 active:scale-[0.98] transition cursor-pointer disabled:opacity-60"
+                >
+                  {checkingStatus ? "Checking Status..." : "I've Paid — Check Status Now"}
+                </button>
+                <a
+                  href={pendingOrder.payUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-semibold text-[#0875D1] hover:underline"
+                >
+                  Re-open Payment Gateway Page &rarr;
+                </a>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={submitting || account.status !== "PENDING_ACTIVATION"}
+              onClick={handlePayDeposit}
+              className="w-full h-12 rounded-2xl font-bold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-[0_8px_20px_rgba(9,45,112,0.22)]"
+            >
+              <Lock className="w-4 h-4" />
+              {submitting
+                ? "Connecting to Gateway..."
+                : account.status !== "PENDING_ACTIVATION"
+                ? "Already Activated"
+                : `PAY ${formatINR(payable)} SECURELY`}
+            </button>
+          )}
 
           <p className="text-center text-[10.5px] font-medium text-[#7B8492]">
             Instant activation upon confirmation &bull; PCI-DSS Protected
