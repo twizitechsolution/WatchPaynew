@@ -155,18 +155,25 @@ function ActivateAccountContent() {
   async function handlePayDeposit() {
     if (!account) return;
     setSubmitting(true);
+    // Open tab synchronously on user click so browsers never block it as a popup
+    const payWin = window.open("", "_blank");
     try {
       const res = await fetch(`/api/accounts/${account.id}/activate`, {
         method: "POST",
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
+        try {
+          payWin?.close();
+        } catch {
+          // ignore
+        }
         showToast(data.message || "Activation failed", "error");
         return;
       }
       if (data.redirectUrl) {
-        const payWin = window.open(data.redirectUrl, "_blank");
         if (payWin && !payWin.closed && data.mchOrderNo) {
+          payWin.location.href = data.redirectUrl;
           payWindowRef.current = payWin;
           setPendingOrder({
             mchOrderNo: data.mchOrderNo,
@@ -177,7 +184,19 @@ function ActivateAccountContent() {
         window.location.href = data.redirectUrl;
         return;
       }
+      try {
+        payWin?.close();
+      } catch {
+        // ignore
+      }
       router.push("/user/accounts");
+    } catch {
+      try {
+        payWin?.close();
+      } catch {
+        // ignore
+      }
+      showToast("Network error starting payment", "error");
     } finally {
       setSubmitting(false);
     }
@@ -363,7 +382,7 @@ function ActivateAccountContent() {
                 Waiting for Payment Confirmation...
               </div>
               <p className="text-[11px] text-[#78350F] leading-relaxed">
-                Complete your payment &amp; submit UTR in the opened gateway tab. This page will automatically verify and activate your account.
+                Complete your payment &amp; submit UTR in the opened gateway tab. This page automatically verifies and activates your account (if the gateway tab shows an error on Back, just close it).
               </p>
               <div className="flex flex-col gap-2 pt-1">
                 <button
