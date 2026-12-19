@@ -222,7 +222,7 @@ function PayCheckoutContent() {
 
       {/* Overlapping Checkout Card */}
       <div className="-mt-7 relative z-10 bg-white rounded-3xl border border-[#ECEFF4] shadow-[0_10px_30px_rgba(7,25,64,0.08)] overflow-hidden">
-        {/* Top Payable & Timer Strip */}
+        {/* Top Payable & Prominent Timer Strip */}
         <div className="px-5 py-4 bg-gradient-to-r from-[#F8FAFC] to-[#EFF6FF] border-b border-[#ECEFF4] flex items-center justify-between gap-3">
           <div>
             <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B]">
@@ -232,19 +232,36 @@ function PayCheckoutContent() {
               {formatINR(amount)}
             </p>
           </div>
-          <div className="text-right space-y-1">
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EAF9F0] border border-[#BBF7D0] text-[#15803D] text-[10px] font-bold">
-              <ShieldCheck className="w-3 h-3" />
-              Verified UPI
-            </span>
-            <div className="flex items-center justify-end gap-1 text-[11px] font-bold text-[#B45309] tabular-nums">
-              <Clock className="w-3 h-3" />
-              <span>
+          <div className="flex flex-col items-end gap-1.5">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#DC2626] shadow-2xs">
+              <Clock className="w-4 h-4 shrink-0" />
+              <span className="text-base font-extrabold tabular-nums tracking-tight leading-none">
                 {String(Math.floor(countdown / 60)).padStart(2, "0")}:
                 {String(countdown % 60).padStart(2, "0")}
               </span>
             </div>
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#EAF9F0] border border-[#BBF7D0] text-[#15803D] text-[10px] font-bold">
+              <ShieldCheck className="w-3 h-3" />
+              Verified UPI
+            </span>
           </div>
+        </div>
+
+        {/* 2-Step Razorpay-style Gateway Bar */}
+        <div className="px-5 py-2.5 bg-[#F8FAFC] border-b border-[#ECEFF4] flex items-center justify-between text-[11px] font-semibold text-[#475569]">
+          <span className="inline-flex items-center gap-1.5 text-[#071940]">
+            <span className="w-4 h-4 rounded-full bg-[#0875D1] text-white text-[10px] font-bold inline-flex items-center justify-center">
+              1
+            </span>
+            Scan or Pay via UPI
+          </span>
+          <span className="text-[#CBD5E1]">&bull;&bull;&bull;</span>
+          <span className="inline-flex items-center gap-1.5 text-[#071940]">
+            <span className="w-4 h-4 rounded-full bg-[#071940] text-white text-[10px] font-bold inline-flex items-center justify-center">
+              2
+            </span>
+            Submit 12-Digit UTR
+          </span>
         </div>
 
         <div className="p-5 space-y-4">
@@ -322,28 +339,51 @@ function PayCheckoutContent() {
                 </div>
               )}
 
-              {/* UPI ID & Remark */}
-              <div className="bg-[#F8FAFC] rounded-2xl border border-[#ECEFF4] p-3.5 space-y-2 text-xs">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[#64748B]">UPI ID</span>
+              {/* Highlighted UPI ID & Remark / Reference Cards */}
+              <div className="space-y-2.5">
+                <div className="rounded-2xl bg-[#F0F6FF] border border-[#BFDBFE] px-3.5 py-3 flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#0875D1]">
+                      Pay to UPI ID
+                    </p>
+                    <p className="text-[13.5px] font-extrabold font-mono text-[#071940] truncate mt-0.5">
+                      {cashier.upi}
+                    </p>
+                  </div>
                   <button
                     type="button"
                     onClick={() => {
                       navigator.clipboard?.writeText(cashier.upi);
                       showToast("UPI ID copied", "success");
                     }}
-                    className="inline-flex items-center gap-1.5 font-mono font-bold text-[#071940] hover:text-[#0875D1] cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#BFDBFE] text-[#0875D1] hover:bg-[#0875D1] hover:text-white text-[11px] font-bold transition cursor-pointer shrink-0 shadow-2xs"
                   >
-                    {cashier.upi}
-                    <Copy className="w-3.5 h-3.5 text-[#0875D1]" />
+                    <Copy className="w-3.5 h-3.5" />
+                    Copy
                   </button>
                 </div>
+
                 {cashier.remark && (
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#64748B]">Remark / Ref</span>
-                    <span className="font-mono font-semibold text-[#334155]">
-                      {cashier.remark}
-                    </span>
+                  <div className="rounded-2xl bg-[#F8FAFC] border border-[#DCE6F5] px-3.5 py-3 flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#64748B]">
+                        Remark / Reference No
+                      </p>
+                      <p className="text-[13.5px] font-extrabold font-mono text-[#071940] truncate mt-0.5">
+                        {cashier.remark}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(cashier.remark!);
+                        showToast("Reference copied", "success");
+                      }}
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white border border-[#DCE6F5] text-[#071940] hover:border-[#0875D1] hover:text-[#0875D1] text-[11px] font-bold transition cursor-pointer shrink-0 shadow-2xs"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      Copy
+                    </button>
                   </div>
                 )}
               </div>
