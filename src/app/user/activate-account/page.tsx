@@ -191,8 +191,9 @@ function ActivateAccountContent() {
 
   async function handleSubmitUtr(e: React.FormEvent) {
     e.preventDefault();
-    if (!pendingOrder || utrInput.trim().length < 8) {
-      showToast("Please enter a valid 12-digit UTR number", "error");
+    const cleanedUtr = utrInput.trim();
+    if (!pendingOrder || !/^\d{12}$/.test(cleanedUtr)) {
+      showToast("UTR is invalid. It must be 12 digits.", "error");
       return;
     }
     setSubmittingUtr(true);
@@ -202,7 +203,8 @@ function ActivateAccountContent() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           order: pendingOrder.mchOrderNo,
-          utr: utrInput.trim(),
+          utr: cleanedUtr,
+          cashierOrderNo: pendingOrder.cashier?.cashierOrderNo || "",
         }),
       });
       const json = await res.json();
@@ -550,9 +552,11 @@ function ActivateAccountContent() {
                 <div className="flex gap-2">
                   <input
                     type="text"
+                    inputMode="numeric"
+                    maxLength={12}
                     value={utrInput}
-                    onChange={(e) => setUtrInput(e.target.value)}
-                    placeholder="e.g. 435612345678"
+                    onChange={(e) => setUtrInput(e.target.value.replace(/\D/g, "").slice(0, 12))}
+                    placeholder="Enter 12-digit UTR"
                     className="flex-1 h-10 px-3 rounded-xl bg-white border border-[#CBD5E1] text-xs text-[#071940] font-mono focus:outline-none focus:border-[#0875D1]"
                   />
                   <button

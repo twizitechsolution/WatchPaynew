@@ -302,6 +302,45 @@ export async function resolveCashierDetails(
   }
 }
 
+export async function submitCashierUtr(
+  cashierOrderNo: string,
+  utr: string
+): Promise<{ success: boolean; message: string }> {
+  try {
+    const res = await fetch("https://fast.to-wallet.com/prod-api/api/wallet/submit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderNo: cashierOrderNo.trim(),
+        utr: utr.trim(),
+      }),
+      signal: AbortSignal.timeout(8000),
+    });
+    const data = (await res.json().catch(() => null)) as {
+      code?: number;
+      message?: string;
+      msg?: string;
+    } | null;
+
+    if (res.ok && data?.code === 200) {
+      return {
+        success: true,
+        message: data.message || "UTR submitted successfully",
+      };
+    }
+
+    return {
+      success: false,
+      message: data?.message || data?.msg || `Cashier returned HTTP ${res.status}`,
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : "Network error submitting UTR",
+    };
+  }
+}
+
 export async function bindWatchPayUtr(
   settings: WatchPaySettings,
   mchOrderNo: string,
