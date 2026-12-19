@@ -220,6 +220,54 @@ export async function queryWatchPayOrder(
   }
 }
 
+export async function bindWatchPayUtr(
+  settings: WatchPaySettings,
+  mchOrderNo: string,
+  utr: string
+): Promise<{ success: boolean; message: string }> {
+  if (!settings.enabled || !settings.baseUrl || !settings.apiKey || !settings.apiSecret) {
+    return { success: false, message: "WatchPay gateway is not configured" };
+  }
+
+  const payload: Record<string, string> = {
+    merchant_order_id: mchOrderNo,
+    utr: utr.trim(),
+  };
+  payload.sign = watchpaySign(payload, settings.apiSecret);
+
+  try {
+    const res = await fetch(`${settings.baseUrl}/api/v1/pay/bind-utr`, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Api-Key": settings.apiKey,
+        "X-Api-Secret": settings.apiSecret,
+      },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(8000),
+    });
+    const data = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    if (!res.ok) {
+      return {
+        success: false,
+        message:
+          (data && (data.detail || data.message || data.error)
+            ? String(data.detail || data.message || data.error)
+            : null) || `Gateway returned HTTP ${res.status}`,
+      };
+    }
+    return {
+      success: true,
+      message: String(data?.message || "UTR submitted to WatchPay"),
+    };
+  } catch (err) {
+    return {
+      success: false,
+      message: err instanceof Error ? err.message : "Network error submitting UTR",
+    };
+  }
+}
+
 export async function approveDepositAtomically(params: {
   depositId: number;
   utrRef?: string | null;

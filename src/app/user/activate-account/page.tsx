@@ -67,6 +67,8 @@ function ActivateAccountContent() {
     payUrl: string;
   } | null>(null);
   const [checkingStatus, setCheckingStatus] = useState(false);
+  const [utrInput, setUtrInput] = useState("");
+  const [submittingUtr, setSubmittingUtr] = useState(false);
   const payWindowRef = React.useRef<Window | null>(null);
 
   useEffect(() => {
@@ -149,6 +151,44 @@ function ActivateAccountContent() {
       }
     } finally {
       setCheckingStatus(false);
+    }
+  }
+
+  async function handleSubmitUtr(e: React.FormEvent) {
+    e.preventDefault();
+    if (!pendingOrder || utrInput.trim().length < 8) {
+      showToast("Please enter a valid 12-digit UTR number", "error");
+      return;
+    }
+    setSubmittingUtr(true);
+    try {
+      const res = await fetch("/api/watchpay/bind-utr", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          order: pendingOrder.mchOrderNo,
+          utr: utrInput.trim(),
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        showToast(json.message || "Unable to submit UTR", "error");
+        return;
+      }
+      if (json.status === "approved") {
+        try {
+          payWindowRef.current?.close();
+        } catch {
+          // ignore
+        }
+        showToast("Payment verified! Account activated.", "success");
+        router.push("/user/accounts");
+        router.refresh();
+        return;
+      }
+      showToast("UTR submitted! Checking confirmation...", "success");
+    } finally {
+      setSubmittingUtr(false);
     }
   }
 
@@ -382,8 +422,24 @@ function ActivateAccountContent() {
                 Waiting for Payment Confirmation...
               </div>
               <p className="text-[11px] text-[#78350F] leading-relaxed">
-                Complete your payment &amp; submit UTR in the opened gateway tab. This page automatically verifies and activates your account (if the gateway tab shows an error on Back, just close it).
+                Complete your payment in the opened gateway tab, then submit your UTR there (or directly below). This page automatically verifies and activates your account.
               </p>
+              <form onSubmit={handleSubmitUtr} className="flex gap-2">
+                <input
+                  type="text"
+                  value={utrInput}
+                  onChange={(e) => setUtrInput(e.target.value)}
+                  placeholder="Enter 12-digit UTR (optional)"
+                  className="flex-1 h-9 px-3 rounded-xl bg-white border border-[#FCD34D] text-xs text-[#071940] font-mono focus:outline-none focus:border-[#0875D1]"
+                />
+                <button
+                  type="submit"
+                  disabled={submittingUtr}
+                  className="h-9 px-3 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60 shrink-0"
+                >
+                  {submittingUtr ? "..." : "Submit UTR"}
+                </button>
+              </form>
               <div className="flex flex-col gap-2 pt-1">
                 <button
                   type="button"
