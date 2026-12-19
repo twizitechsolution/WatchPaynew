@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Search, ArrowLeftRight } from "lucide-react";
 import { formatDateTime, formatINR } from "@/lib/format";
 import { CustomSelect } from "@/components/CustomSelect";
@@ -18,9 +19,15 @@ interface TxItem {
   createdAt: string;
 }
 
-export default function TransactionsPage() {
+function TransactionsContent() {
+  const searchParams = useSearchParams();
+  const initialType = searchParams.get("type")?.toUpperCase() || "ALL";
   const [transactions, setTransactions] = useState<TxItem[]>([]);
-  const [typeFilter, setTypeFilter] = useState("ALL");
+  const [typeFilter, setTypeFilter] = useState(
+    ["ALL", "CREDIT", "DEBIT", "COMMISSION", "WITHDRAWAL", "DEPOSIT"].includes(initialType)
+      ? initialType
+      : "ALL"
+  );
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -200,5 +207,13 @@ export default function TransactionsPage() {
         )}
       </div>
     </div>
+  );
+}
+
+export default function TransactionsPage() {
+  return (
+    <Suspense fallback={<div className="h-56 rounded-xl bg-slate-200 animate-pulse" />}>
+      <TransactionsContent />
+    </Suspense>
   );
 }

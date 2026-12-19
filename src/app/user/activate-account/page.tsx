@@ -241,25 +241,21 @@ function ActivateAccountContent() {
         showToast(data.message || "Activation failed", "error");
         return;
       }
-      if (data.cashier && data.mchOrderNo) {
-        // Render native in-app 1XPay UPI Cashier (avoids external iframe X-Frame-Options errors)
-        setPendingOrder({
-          mchOrderNo: data.mchOrderNo,
-          payUrl: data.redirectUrl || "",
-          cashier: data.cashier,
-        });
+      if (data.mchOrderNo) {
+        if (data.cashier) {
+          try {
+            sessionStorage.setItem(
+              `wp_cashier_${data.mchOrderNo}`,
+              JSON.stringify(data.cashier)
+            );
+          } catch {
+            // ignore sessionStorage errors
+          }
+        }
+        router.push(`/user/pay?order=${encodeURIComponent(data.mchOrderNo)}`);
         return;
       }
       if (data.redirectUrl) {
-        const payWin = window.open(data.redirectUrl, "_blank");
-        if (payWin && !payWin.closed && data.mchOrderNo) {
-          payWindowRef.current = payWin;
-          setPendingOrder({
-            mchOrderNo: data.mchOrderNo,
-            payUrl: data.redirectUrl,
-          });
-          return;
-        }
         window.location.href = data.redirectUrl;
         return;
       }
