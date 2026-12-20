@@ -74,6 +74,8 @@ model LinkedAccount {
   network               String?
   accountPinHash        String
   securityDepositAmount Float         @default(2000)
+  runningFeeAmount      Float         @default(0)
+  isRunningFeePaid      Boolean       @default(false)
   createdAt             DateTime      @default(now())
   updatedAt             DateTime      @updatedAt
 
@@ -89,6 +91,7 @@ model Deposit {
   linkedAccountId Int?
   linkedAccount   LinkedAccount? @relation(fields: [linkedAccountId], references: [id], onDelete: SetNull)
   amount          Float
+  purpose         String         @default("SECURITY_DEPOSIT") // SECURITY_DEPOSIT | RUNNING_FEE
   gateway         String         @default("WATCHPAY")
   mchOrderNo      String         @unique
   gatewayOrderNo  String?
@@ -223,4 +226,15 @@ model SystemSetting {
   key       String   @id
   value     String
   updatedAt DateTime @updatedAt
+}
+
+model BonusCode {
+  id             Int       @id @default(autoincrement())
+  code           String    @unique
+  discountAmount Float
+  maxUses        Int       @default(1)
+  usedCount      Int       @default(0)
+  isActive       Boolean   @default(true)
+  expiresAt      DateTime?
+  createdAt      DateTime  @default(now())
 }

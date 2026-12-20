@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { COMMISSION_RATE_KEYS, getCommissionRates } from "@/lib/commissionRates";
+import { ACCOUNT_TYPES, getAccountAmounts } from "@/lib/amountSettings";
+import { SUPPORT_LINK_KEYS, getSupportLinks } from "@/lib/supportLinks";
 
 const WATCHPAY_KEYS = [
   "USDT_INR_RATE",
@@ -23,12 +25,19 @@ export async function GET() {
   });
   const map = new Map(rows.map((r) => [r.key, r.value]));
 
-  const rates = await getCommissionRates();
+  const [rates, amounts, supportLinks] = await Promise.all([
+    getCommissionRates(),
+    getAccountAmounts(),
+    getSupportLinks(),
+  ]);
 
   return NextResponse.json({
     success: true,
     usdtRate: Number(map.get("USDT_INR_RATE") || 100) || 100,
     rates,
+    deposits: amounts.deposits,
+    runningFees: amounts.runningFees,
+    supportLinks,
     watchpay_enabled: map.get("watchpay_enabled") || "0",
     watchpay_base_url: map.get("watchpay_base_url") || "https://watchpay.cc",
     watchpay_api_key: map.get("watchpay_api_key") || "",
@@ -102,6 +111,44 @@ export async function POST(request: Request) {
         if (Number.isFinite(num) && num >= 0 && num <= 100) {
           stringUpdates.push({ key, value: String(num) });
         }
+      }
+    }
+  }
+
+  if (body.deposits && typeof body.deposits === "object") {
+    const incomingDeposits = body.deposits as Record<string, unknown>;
+    for (const accType of ACCOUNT_TYPES) {
+      const key = `deposit_${accType}`;
+      const val = incomingDeposits[accType] ?? incomingDeposits[key];
+      if (val !== undefined) {
+        const num = Number(val);
+        if (Number.isFinite(num) && num >= 0 && num <= 1000000) {
+          stringUpdates.push({ key, value: String(num) });
+        }
+      }
+    }
+  }
+
+  if (body.runningFees && typeof body.runningFees === "object") {
+    const incomingRunning = body.runningFees as Record<string, unknown>;
+    for (const accType of ACCOUNT_TYPES) {
+      const key = `running_${accType}`;
+      const val = incomingRunning[accType] ?? incomingRunning[key];
+      if (val !== undefined) {
+        const num = Number(val);
+        if (Number.isFinite(num) && num >= 0 && num <= 1000000) {
+          stringUpdates.push({ key, value: String(num) });
+        }
+      }
+    }
+  }
+
+  if (body.supportLinks && typeof body.supportLinks === "object") {
+    const incomingLinks = body.supportLinks as Record<string, unknown>;
+    for (const key of SUPPORT_LINK_KEYS) {
+      const val = incomingLinks[key];
+      if (val !== undefined) {
+        stringUpdates.push({ key, value: String(val).trim() });
       }
     }
   }

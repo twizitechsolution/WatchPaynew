@@ -29,8 +29,17 @@ export async function POST(
     return NextResponse.json({ success: false, message: "Account not found" }, { status: 404 });
   }
 
-  if (account.status !== "PENDING_ACTIVATION") {
-    return NextResponse.json({ success: false, message: "Account is already activated" }, { status: 400 });
+  const body = (await request.json().catch(() => ({}))) as { purpose?: string };
+  const isRunningFee = body?.purpose === "RUNNING_FEE" || account.status === "RUNNING_FEE_PENDING";
+  const purpose: "SECURITY_DEPOSIT" | "RUNNING_FEE" = isRunningFee
+    ? "RUNNING_FEE"
+    : "SECURITY_DEPOSIT";
+
+  if (purpose === "SECURITY_DEPOSIT" && account.status !== "PENDING_ACTIVATION") {
+    return NextResponse.json({ success: false, message: "Security deposit is already paid" }, { status: 400 });
+  }
+  if (purpose === "RUNNING_FEE" && account.status !== "RUNNING_FEE_PENDING") {
+    return NextResponse.json({ success: false, message: "Running fees are not pending for this account" }, { status: 400 });
   }
 
   // Non-blocking expiry cleanup for stale >60m pending orders
@@ -60,10 +69,17 @@ export async function POST(
     );
   }
 
-  const payable = Math.max(0, account.securityDepositAmount - user.bonusDiscount);
+  const baseAmount =
+    purpose === "RUNNING_FEE" ? account.runningFeeAmount : account.securityDepositAmount;
+  const discount = purpose === "SECURITY_DEPOSIT" ? user.bonusDiscount : 0;
+  const payable = Math.max(0, baseAmount - discount);
+  const titleLabel =
+    purpose === "RUNNING_FEE"
+      ? `Running Fees - ${account.type}`
+      : `Security Deposit - ${account.type}`;
   const settings = await getWatchPaySettings();
 
-  if (settings.enabled) {
+  if (settings.enabled && payable > 0) {
     if (!settings.baseUrl || !settings.apiKey || !settings.apiSecret) {
       return NextResponse.json(
         { success: false, message: "WatchPay gateway credentials are not configured in Admin Panel." },
@@ -77,6 +93,7 @@ export async function POST(
         userId: user.id,
         linkedAccountId: account.id,
         amount: payable,
+        purpose,
         gateway: "WATCHPAY",
         mchOrderNo,
         status: "pending",
@@ -88,7 +105,7 @@ export async function POST(
         userId: user.id,
         linkedAccountId: account.id,
         type: "DEPOSIT",
-        title: `Security Deposit - ${account.type}`,
+        title: titleLabel,
         amount: payable,
         direction: "OUT",
         status: "PENDING",
@@ -103,7 +120,7 @@ export async function POST(
       userName: user.name || user.uid,
       notifyUrl: `${origin}/api/watchpay/notify`,
       pageUrl: `${origin}/pay-return?order=${encodeURIComponent(mchOrderNo)}`,
-      ext: `acc_${account.id}`,
+      ext: `${purpose.toLowerCase()}_${account.id}`,
     });
 
     if (!gw.success || !gw.payInfo) {
@@ -144,11 +161,21 @@ export async function POST(
     });
   }
 
-  // Fallback when WatchPay gateway is disabled in Admin Panel
+  // Fallback when WatchPay gateway is disabled in Admin Panel or payable is ₹0
+  const nextStatus =
+    purpose === "RUNNING_FEE" || account.runningFeeAmount <= 0
+      ? "INACTIVE"
+      : "RUNNING_FEE_PENDING";
+
   await prisma.$transaction(async (tx) => {
     await tx.linkedAccount.update({
       where: { id: account.id },
-      data: { status: "INACTIVE" },
+      data: {
+        status: nextStatus,
+        ...(purpose === "RUNNING_FEE" || account.runningFeeAmount <= 0
+          ? { isRunningFeePaid: true }
+          : {}),
+      },
     });
 
     await tx.transaction.create({
@@ -156,7 +183,7 @@ export async function POST(
         userId: user.id,
         linkedAccountId: account.id,
         type: "DEPOSIT",
-        title: `Security Deposit - ${account.type}`,
+        title: titleLabel,
         amount: payable,
         direction: "OUT",
         status: "COMPLETED",
@@ -164,11 +191,32 @@ export async function POST(
       },
     });
 
+    if (purpose === "SECURITY_DEPOSIT" && user.activeBonusCode) {
+      await tx.bonusCode.updateMany({
+        where: { code: user.activeBonusCode },
+        data: { usedCount: { increment: 1 } },
+      });
+      await tx.user.update({
+        where: { id: user.id },
+        data: { isActivated: true, activeBonusCode: null, bonusDiscount: 0 },
+      });
+    } else if (purpose === "SECURITY_DEPOSIT") {
+      await tx.user.update({
+        where: { id: user.id },
+        data: { isActivated: true },
+      });
+    }
+
     await tx.notification.create({
       data: {
         userId: user.id,
-        title: "Account Activated",
-        message: `Your ${account.type} account has been activated after security deposit (₹${payable.toFixed(2)}).`,
+        title: purpose === "RUNNING_FEE" ? "Running Fees Paid" : "Security Deposit Paid",
+        message:
+          purpose === "RUNNING_FEE"
+            ? `Running fees (₹${payable.toFixed(2)}) paid for your ${account.type} account. You can now run it.`
+            : nextStatus === "RUNNING_FEE_PENDING"
+              ? `Security deposit (₹${payable.toFixed(2)}) paid for ${account.type}. Please pay running fees (₹${account.runningFeeAmount.toFixed(2)}) to start.`
+              : `Your ${account.type} account has been activated after security deposit (₹${payable.toFixed(2)}).`,
         category: "SYSTEM",
       },
     });
@@ -176,6 +224,12 @@ export async function POST(
 
   return NextResponse.json({
     success: true,
-    message: "Account activated successfully",
+    nextStatus,
+    message:
+      purpose === "RUNNING_FEE"
+        ? "Running fees paid! Account is ready to run."
+        : nextStatus === "RUNNING_FEE_PENDING"
+          ? "Security deposit paid! Please pay running fees next."
+          : "Account activated successfully",
   });
 }

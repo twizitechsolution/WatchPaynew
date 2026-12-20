@@ -19,7 +19,7 @@ import { BankAtmCard } from "@/components/BankAtmCard";
 interface LinkedAccount {
   id: number;
   type: "SAVING" | "CURRENT" | "CORPORATE" | "UPI" | "USDT_TRC20" | "USDT_BEP20";
-  status: "PENDING_ACTIVATION" | "INACTIVE" | "ACTIVE";
+  status: "PENDING_ACTIVATION" | "RUNNING_FEE_PENDING" | "INACTIVE" | "ACTIVE";
   holderName: string | null;
   bankName: string | null;
   accountNumber: string | null;
@@ -32,6 +32,9 @@ interface LinkedAccount {
   walletAddress?: string | null;
   walletQrUrl?: string | null;
   network?: string | null;
+  securityDepositAmount?: number;
+  runningFeeAmount?: number;
+  isRunningFeePaid?: boolean;
 }
 
 export default function MyAccountsPage() {
@@ -149,6 +152,14 @@ export default function MyAccountsPage() {
                   >
                     <ShieldCheck className="w-4 h-4" />
                     Security Deposit
+                  </Link>
+                ) : acc.status === "RUNNING_FEE_PENDING" ? (
+                  <Link
+                    href={`/user/activate-account?account_id=${acc.id}&purpose=running_fee`}
+                    className="flex-1 h-10 px-3 rounded-xl bg-[#EAF3FF] border border-[#BFDBFE] text-[#0875D1] hover:bg-blue-100 text-xs font-bold flex items-center justify-center gap-1.5 active:scale-[0.98] transition"
+                  >
+                    <ShieldCheck className="w-4 h-4" />
+                    Pay Running Fees
                   </Link>
                 ) : (
                   <button

@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { getCurrentUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { createAccountSchema } from "@/lib/validators";
+import { getAccountAmounts, type AccountTypeKey } from "@/lib/amountSettings";
 
 export async function GET() {
   const user = await getCurrentUser();
@@ -30,6 +31,8 @@ export async function GET() {
       walletQrUrl: true,
       network: true,
       securityDepositAmount: true,
+      runningFeeAmount: true,
+      isRunningFeePaid: true,
       createdAt: true,
     },
   });
@@ -37,7 +40,8 @@ export async function GET() {
   const statusRank: Record<string, number> = {
     ACTIVE: 0,
     INACTIVE: 1,
-    PENDING_ACTIVATION: 2,
+    RUNNING_FEE_PENDING: 2,
+    PENDING_ACTIVATION: 3,
   };
   const accounts = [...rawAccounts].sort(
     (a, b) => (statusRank[a.status] ?? 3) - (statusRank[b.status] ?? 3)
@@ -68,6 +72,11 @@ export async function POST(request: Request) {
     const networkLabel =
       d.type === "USDT_TRC20" ? "TRON (TRC20)" : d.type === "USDT_BEP20" ? "BSC (BEP20)" : null;
 
+    const amounts = await getAccountAmounts();
+    const typeKey = d.type as AccountTypeKey;
+    const securityDepositAmount = amounts.deposits[typeKey] ?? (isCrypto ? 15000 : 2000);
+    const runningFeeAmount = amounts.runningFees[typeKey] ?? 0;
+
     const account = await prisma.linkedAccount.create({
       data: {
         userId: user.id,
@@ -86,7 +95,9 @@ export async function POST(request: Request) {
         walletQrUrl: isCrypto ? d.walletQrUrl || null : null,
         network: networkLabel,
         accountPinHash: pinHash,
-        securityDepositAmount: isCrypto ? 15000 : 2000,
+        securityDepositAmount,
+        runningFeeAmount,
+        isRunningFeePaid: runningFeeAmount <= 0,
       },
     });
 

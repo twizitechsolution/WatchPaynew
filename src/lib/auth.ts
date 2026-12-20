@@ -94,10 +94,6 @@ export async function getCurrentUser() {
 }
 
 export function generateUid(): string {
-  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-  let uid = "";
-  for (let i = 0; i < 5; i++) {
-    uid += chars[crypto.randomInt(0, chars.length)];
-  }
-  return uid;
+  const num = crypto.randomInt(100_000_000, 999_999_999);
+  return `1XP${num}`;
 }

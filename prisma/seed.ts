@@ -307,6 +307,23 @@ async function main() {
     { key: "rate_UPI", value: "12" },
     { key: "rate_USDT_TRC20", value: "14" },
     { key: "rate_USDT_BEP20", value: "14" },
+    { key: "deposit_SAVING", value: "2000" },
+    { key: "deposit_CURRENT", value: "2000" },
+    { key: "deposit_CORPORATE", value: "2000" },
+    { key: "deposit_UPI", value: "2000" },
+    { key: "deposit_USDT_TRC20", value: "2000" },
+    { key: "deposit_USDT_BEP20", value: "2000" },
+    { key: "running_SAVING", value: "500" },
+    { key: "running_CURRENT", value: "500" },
+    { key: "running_CORPORATE", value: "1000" },
+    { key: "running_UPI", value: "500" },
+    { key: "running_USDT_TRC20", value: "500" },
+    { key: "running_USDT_BEP20", value: "500" },
+    { key: "telegram_support_url", value: "https://t.me/1XPaypannel" },
+    { key: "online_support_url", value: "/user/online-support" },
+    { key: "official_channel_url", value: "https://t.me/+9pQXe_qqZL84YWU9" },
+    { key: "work_panel_channel_url", value: "https://t.me/1XPaypannel" },
+    { key: "work_proof_channel_url", value: "https://t.me/+3J8Lp3VOzVA4ZGE1" },
     { key: "watchpay_enabled", value: "0" },
     { key: "watchpay_base_url", value: "https://watchpay.cc" },
     { key: "watchpay_api_key", value: "" },
@@ -318,6 +335,19 @@ async function main() {
       where: { key: s.key },
       update: {},
       create: s,
+    });
+  }
+
+  const defaultBonusCodes = [
+    { code: "WELCOME50", discountAmount: 500, maxUses: 100, isActive: true },
+    { code: "1XPAY25", discountAmount: 250, maxUses: 100, isActive: true },
+    { code: "VIP100", discountAmount: 1000, maxUses: 50, isActive: true },
+  ];
+  for (const b of defaultBonusCodes) {
+    await prisma.bonusCode.upsert({
+      where: { code: b.code },
+      update: {},
+      create: b,
     });
   }
 

@@ -23,7 +23,13 @@ export async function POST(
 
   if (account.status === "PENDING_ACTIVATION") {
     return NextResponse.json(
-      { success: false, message: "Please activate your account first" },
+      { success: false, message: "Please pay the security deposit first" },
+      { status: 400 }
+    );
+  }
+  if (account.status === "RUNNING_FEE_PENDING") {
+    return NextResponse.json(
+      { success: false, message: "Please pay the running fees before starting this account" },
       { status: 400 }
     );
   }

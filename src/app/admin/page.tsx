@@ -28,6 +28,9 @@ import {
   Zap,
   Clock,
   Percent,
+  Gift,
+  Link2,
+  Coins,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -50,6 +53,9 @@ type Tab =
   | "withdrawals"
   | "api"
   | "rates"
+  | "amounts"
+  | "bonuses"
+  | "links"
   | "tickets"
   | "popups";
 
@@ -207,6 +213,9 @@ const NAV_GROUPS: {
     items: [
       { id: "api", title: "API & Gateway", icon: Settings },
       { id: "rates", title: "Commission Rates", icon: Percent },
+      { id: "amounts", title: "Amount Setup", icon: Coins },
+      { id: "bonuses", title: "Bonus Codes", icon: Gift },
+      { id: "links", title: "Support Links", icon: Link2 },
       { id: "tickets", title: "Support Tickets", icon: MessageSquareText },
       { id: "popups", title: "Login Pop-ups", icon: ImageIcon },
     ],
@@ -292,6 +301,50 @@ export default function AdminDashboardPage() {
   });
   const [savingCommRates, setSavingCommRates] = useState(false);
   const [commRatesMsg, setCommRatesMsg] = useState("");
+  const [depositAmounts, setDepositAmounts] = useState<Record<string, string>>({
+    SAVING: "2000",
+    CURRENT: "2000",
+    CORPORATE: "2000",
+    UPI: "2000",
+    USDT_TRC20: "2000",
+    USDT_BEP20: "2000",
+  });
+  const [runningFees, setRunningFees] = useState<Record<string, string>>({
+    SAVING: "500",
+    CURRENT: "500",
+    CORPORATE: "1000",
+    UPI: "500",
+    USDT_TRC20: "500",
+    USDT_BEP20: "500",
+  });
+  const [savingAmounts, setSavingAmounts] = useState(false);
+  const [amountsMsg, setAmountsMsg] = useState("");
+  const [supportLinks, setSupportLinks] = useState<Record<string, string>>({
+    telegram_support_url: "https://t.me/1XPaypannel",
+    online_support_url: "/user/online-support",
+    official_channel_url: "https://t.me/+9pQXe_qqZL84YWU9",
+    work_panel_channel_url: "https://t.me/1XPaypannel",
+    work_proof_channel_url: "https://t.me/+3J8Lp3VOzVA4ZGE1",
+  });
+  const [savingLinks, setSavingLinks] = useState(false);
+  const [linksMsg, setLinksMsg] = useState("");
+  const [bonusCodes, setBonusCodes] = useState<
+    {
+      id: number;
+      code: string;
+      discountAmount: number;
+      maxUses: number;
+      usedCount: number;
+      isActive: boolean;
+      expiresAt: string | null;
+      createdAt: string;
+    }[]
+  >([]);
+  const [newBonusCode, setNewBonusCode] = useState("");
+  const [newBonusDiscount, setNewBonusDiscount] = useState("500");
+  const [newBonusMaxUses, setNewBonusMaxUses] = useState("100");
+  const [creatingBonus, setCreatingBonus] = useState(false);
+  const [bonusMsg, setBonusMsg] = useState("");
   const [rejectWithdrawTarget, setRejectWithdrawTarget] = useState<number | null>(null);
   const [rejectWithdrawReason, setRejectWithdrawReason] = useState("");
 
@@ -322,11 +375,47 @@ export default function AdminDashboardPage() {
               USDT_BEP20: String(settingsJson.rates.USDT_BEP20 ?? 14),
             });
           }
+          if (settingsJson.deposits) {
+            setDepositAmounts({
+              SAVING: String(settingsJson.deposits.SAVING ?? 2000),
+              CURRENT: String(settingsJson.deposits.CURRENT ?? 2000),
+              CORPORATE: String(settingsJson.deposits.CORPORATE ?? 2000),
+              UPI: String(settingsJson.deposits.UPI ?? 2000),
+              USDT_TRC20: String(settingsJson.deposits.USDT_TRC20 ?? 2000),
+              USDT_BEP20: String(settingsJson.deposits.USDT_BEP20 ?? 2000),
+            });
+          }
+          if (settingsJson.runningFees) {
+            setRunningFees({
+              SAVING: String(settingsJson.runningFees.SAVING ?? 500),
+              CURRENT: String(settingsJson.runningFees.CURRENT ?? 500),
+              CORPORATE: String(settingsJson.runningFees.CORPORATE ?? 1000),
+              UPI: String(settingsJson.runningFees.UPI ?? 500),
+              USDT_TRC20: String(settingsJson.runningFees.USDT_TRC20 ?? 500),
+              USDT_BEP20: String(settingsJson.runningFees.USDT_BEP20 ?? 500),
+            });
+          }
+          if (settingsJson.supportLinks) {
+            setSupportLinks({
+              telegram_support_url: settingsJson.supportLinks.telegram_support_url || "",
+              online_support_url: settingsJson.supportLinks.online_support_url || "",
+              official_channel_url: settingsJson.supportLinks.official_channel_url || "",
+              work_panel_channel_url: settingsJson.supportLinks.work_panel_channel_url || "",
+              work_proof_channel_url: settingsJson.supportLinks.work_proof_channel_url || "",
+            });
+          }
           if (settingsJson.watchpay_enabled !== undefined) setWpEnabled(settingsJson.watchpay_enabled);
           if (settingsJson.watchpay_base_url !== undefined) setWpBaseUrl(settingsJson.watchpay_base_url);
           if (settingsJson.watchpay_api_key !== undefined) setWpApiKey(settingsJson.watchpay_api_key);
           if (settingsJson.watchpay_api_secret !== undefined) setWpApiSecret(settingsJson.watchpay_api_secret);
           if (settingsJson.site_base_url !== undefined) setSiteBaseUrl(settingsJson.site_base_url);
+        }
+      }
+      const bonusRes = await fetch("/api/admin/bonus-codes", { cache: "no-store" });
+      if (bonusRes.ok) {
+        const bonusJson = await bonusRes.json();
+        if (bonusJson.success && Array.isArray(bonusJson.codes)) {
+          setBonusCodes(bonusJson.codes);
         }
       }
     } finally {
@@ -616,6 +705,89 @@ export default function AdminDashboardPage() {
       setCommRatesMsg(json.success ? "Commission percentages updated." : json.message || "Failed");
     } finally {
       setSavingCommRates(false);
+    }
+  }
+
+  async function handleSaveAmountSetup(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingAmounts(true);
+    setAmountsMsg("");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deposits: depositAmounts, runningFees }),
+      });
+      const json = await res.json();
+      setAmountsMsg(json.success ? "Security deposit & running fees saved." : json.message || "Failed");
+    } finally {
+      setSavingAmounts(false);
+    }
+  }
+
+  async function handleSaveSupportLinks(e: React.FormEvent) {
+    e.preventDefault();
+    setSavingLinks(true);
+    setLinksMsg("");
+    try {
+      const res = await fetch("/api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ supportLinks }),
+      });
+      const json = await res.json();
+      setLinksMsg(json.success ? "Support & Telegram links saved." : json.message || "Failed");
+    } finally {
+      setSavingLinks(false);
+    }
+  }
+
+  async function handleCreateBonusCode(e: React.FormEvent) {
+    e.preventDefault();
+    setCreatingBonus(true);
+    setBonusMsg("");
+    try {
+      const res = await fetch("/api/admin/bonus-codes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: newBonusCode.trim() || undefined,
+          discountAmount: Number(newBonusDiscount),
+          maxUses: Number(newBonusMaxUses) || 1,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setBonusMsg(json.message || "Failed to create code");
+        return;
+      }
+      setBonusCodes((prev) => [json.bonusCode, ...prev]);
+      setNewBonusCode("");
+      setBonusMsg(`Created bonus code ${json.bonusCode.code}`);
+    } finally {
+      setCreatingBonus(false);
+    }
+  }
+
+  async function handleToggleBonusCode(id: number, isActive: boolean) {
+    const res = await fetch("/api/admin/bonus-codes", {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id, isActive: !isActive }),
+    });
+    const json = await res.json();
+    if (json.success) {
+      setBonusCodes((prev) =>
+        prev.map((b) => (b.id === id ? { ...b, isActive: json.bonusCode.isActive } : b))
+      );
+    }
+  }
+
+  async function handleDeleteBonusCode(id: number) {
+    const res = await fetch(`/api/admin/bonus-codes?id=${id}`, { method: "DELETE" });
+    const json = await res.json();
+    if (json.success) {
+      setBonusCodes((prev) => prev.filter((b) => b.id !== id));
     }
   }
 
@@ -1821,6 +1993,284 @@ export default function AdminDashboardPage() {
                       className="h-10 px-4 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60"
                     >
                       {savingCommRates ? "Saving..." : "Save Commission Rates"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* AMOUNT SETUP (SECURITY DEPOSIT & RUNNING FEES) */}
+              {tab === "amounts" && (
+                <form
+                  onSubmit={handleSaveAmountSetup}
+                  className="bg-white rounded-2xl border border-[#ECEFF4] p-5 space-y-5 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEFF4] pb-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-[#071940]">
+                        Amount Setup (Security Deposit &amp; Running Fees)
+                      </h2>
+                      <p className="text-xs text-[#7B8492] mt-0.5">
+                        Configure security deposit and running fees (₹) per account type. If running fee is ₹0, accounts skip straight to Ready to Run after security deposit.
+                      </p>
+                    </div>
+                    {amountsMsg && (
+                      <span className="text-xs font-semibold text-[#16A34A]">{amountsMsg}</span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {(
+                      [
+                        ["SAVING", "Savings Account"],
+                        ["CURRENT", "Current Account"],
+                        ["CORPORATE", "Corporate Account"],
+                        ["UPI", "UPI Account"],
+                        ["USDT_TRC20", "USDT TRC20"],
+                        ["USDT_BEP20", "USDT BEP20"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div
+                        key={key}
+                        className="rounded-2xl border border-[#ECEFF4] bg-[#F8FAFC] p-4 space-y-3"
+                      >
+                        <p className="text-xs font-extrabold text-[#071940]">{label}</p>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+                            Security Deposit (₹)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            value={depositAmounts[key] ?? "2000"}
+                            onChange={(e) =>
+                              setDepositAmounts((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            className="w-full h-9 px-3 rounded-xl border border-[#CBD5E1] bg-white text-sm font-bold text-[#071940]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#475569] mb-1">
+                            Running Fees (₹)
+                          </label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            required
+                            value={runningFees[key] ?? "500"}
+                            onChange={(e) =>
+                              setRunningFees((prev) => ({ ...prev, [key]: e.target.value }))
+                            }
+                            className="w-full h-9 px-3 rounded-xl border border-[#CBD5E1] bg-white text-sm font-bold text-[#071940]"
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingAmounts}
+                      className="h-10 px-5 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60"
+                    >
+                      {savingAmounts ? "Saving..." : "Save Amount Setup"}
+                    </button>
+                  </div>
+                </form>
+              )}
+
+              {/* BONUS CODES */}
+              {tab === "bonuses" && (
+                <div className="space-y-4">
+                  <form
+                    onSubmit={handleCreateBonusCode}
+                    className="bg-white rounded-2xl border border-[#ECEFF4] p-5 space-y-4 shadow-xs"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEFF4] pb-3">
+                      <div>
+                        <h2 className="text-sm font-bold text-[#071940]">Generate Bonus Code</h2>
+                        <p className="text-xs text-[#7B8492] mt-0.5">
+                          Leave code blank to auto-generate a unique random code. Discount applies to Security Deposit.
+                        </p>
+                      </div>
+                      {bonusMsg && (
+                        <span className="text-xs font-semibold text-[#0875D1]">{bonusMsg}</span>
+                      )}
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                          Code (Optional)
+                        </label>
+                        <input
+                          type="text"
+                          value={newBonusCode}
+                          onChange={(e) => setNewBonusCode(e.target.value.toUpperCase())}
+                          placeholder="Auto-generate"
+                          className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-sm font-mono font-bold text-[#071940]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                          Discount Amount (₹)
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          required
+                          value={newBonusDiscount}
+                          onChange={(e) => setNewBonusDiscount(e.target.value)}
+                          className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-sm font-bold text-[#071940]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                          Max Uses
+                        </label>
+                        <input
+                          type="number"
+                          min="1"
+                          required
+                          value={newBonusMaxUses}
+                          onChange={(e) => setNewBonusMaxUses(e.target.value)}
+                          className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-sm font-bold text-[#071940]"
+                        />
+                      </div>
+                      <button
+                        type="submit"
+                        disabled={creatingBonus}
+                        className="h-10 px-4 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60 flex items-center justify-center gap-1.5"
+                      >
+                        <Plus className="w-4 h-4" />
+                        {creatingBonus ? "Creating..." : "Create Code"}
+                      </button>
+                    </div>
+                  </form>
+
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead className="bg-[#F8FAFC] text-[#7B8492] border-b border-[#ECEFF4]">
+                          <tr>
+                            <th className="text-left px-4 py-3 font-semibold">Code</th>
+                            <th className="text-left px-4 py-3 font-semibold">Discount</th>
+                            <th className="text-left px-4 py-3 font-semibold">Usage</th>
+                            <th className="text-left px-4 py-3 font-semibold">Status</th>
+                            <th className="text-right px-4 py-3 font-semibold">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECEFF4]">
+                          {bonusCodes.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-4 py-8 text-center text-[#7B8492]">
+                                No bonus codes created yet.
+                              </td>
+                            </tr>
+                          ) : (
+                            bonusCodes.map((b) => (
+                              <tr key={b.id} className="hover:bg-[#F8FAFC]">
+                                <td className="px-4 py-3 font-mono font-bold text-[#071940]">
+                                  {b.code}
+                                </td>
+                                <td className="px-4 py-3 font-bold text-[#16A34A]">
+                                  {formatINR(b.discountAmount)}
+                                </td>
+                                <td className="px-4 py-3 text-[#303B4D] font-semibold">
+                                  {b.usedCount} / {b.maxUses}
+                                </td>
+                                <td className="px-4 py-3">
+                                  <span
+                                    className={`inline-flex px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                                      b.isActive
+                                        ? "bg-[#EAF9F0] text-[#15803D]"
+                                        : "bg-[#FEF2F2] text-[#DC2626]"
+                                    }`}
+                                  >
+                                    {b.isActive ? "Active" : "Disabled"}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 text-right space-x-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleToggleBonusCode(b.id, b.isActive)}
+                                    className="px-2.5 py-1 rounded-lg border border-[#ECEFF4] bg-[#F8FAFC] hover:bg-[#EAF3FF] text-[#0875D1] font-semibold cursor-pointer"
+                                  >
+                                    {b.isActive ? "Disable" : "Enable"}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteBonusCode(b.id)}
+                                    className="p-1.5 rounded-lg border border-[#FECACA] bg-[#FEF2F2] text-[#DC2626] hover:bg-red-100 cursor-pointer align-middle"
+                                    aria-label="Delete bonus code"
+                                  >
+                                    <Trash2 className="w-3.5 h-3.5" />
+                                  </button>
+                                </td>
+                              </tr>
+                            ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* SUPPORT & TELEGRAM LINKS */}
+              {tab === "links" && (
+                <form
+                  onSubmit={handleSaveSupportLinks}
+                  className="bg-white rounded-2xl border border-[#ECEFF4] p-5 space-y-4 shadow-xs"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#ECEFF4] pb-3">
+                    <div>
+                      <h2 className="text-sm font-bold text-[#071940]">
+                        Telegram &amp; Support Links
+                      </h2>
+                      <p className="text-xs text-[#7B8492] mt-0.5">
+                        Changes reflect immediately on the user Customer Support page.
+                      </p>
+                    </div>
+                    {linksMsg && (
+                      <span className="text-xs font-semibold text-[#16A34A]">{linksMsg}</span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {(
+                      [
+                        ["telegram_support_url", "Telegram Customer Support URL"],
+                        ["online_support_url", "Online Customer Support URL (or /user/online-support)"],
+                        ["official_channel_url", "1XPay Official Channel URL"],
+                        ["work_panel_channel_url", "1XPay Work Panel Channel URL"],
+                        ["work_proof_channel_url", "1XPay Work Proof Channel URL"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <div key={key}>
+                        <label className="block text-[11px] font-semibold text-[#303B4D] mb-1">
+                          {label}
+                        </label>
+                        <input
+                          type="text"
+                          value={supportLinks[key] ?? ""}
+                          onChange={(e) =>
+                            setSupportLinks((prev) => ({ ...prev, [key]: e.target.value }))
+                          }
+                          placeholder="https://t.me/..."
+                          className="w-full h-10 px-3 rounded-xl border border-[#ECEFF4] text-xs font-medium text-[#071940] focus:outline-none focus:border-[#0875D1]"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="flex justify-end">
+                    <button
+                      type="submit"
+                      disabled={savingLinks}
+                      className="h-10 px-5 rounded-xl bg-[#071940] text-white text-xs font-bold hover:bg-[#0875D1] transition cursor-pointer disabled:opacity-60"
+                    >
+                      {savingLinks ? "Saving..." : "Save Support Links"}
                     </button>
                   </div>
                 </form>

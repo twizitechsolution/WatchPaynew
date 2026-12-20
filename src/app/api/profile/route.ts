@@ -108,31 +108,41 @@ export async function POST(request: Request) {
       );
     }
 
-    const code = parsed.data.code.toUpperCase();
-    const validCodes: Record<string, number> = {
-      WELCOME50: 500,
-      "1XPAY25": 250,
-      VIP100: 1000,
-    };
+    const code = parsed.data.code.trim().toUpperCase();
+    const bonus = await prisma.bonusCode.findUnique({ where: { code } });
 
-    const discount = validCodes[code];
-    if (!discount) {
+    if (!bonus || !bonus.isActive) {
       return NextResponse.json(
-        { success: false, message: "Invalid or expired bonus code (Try: WELCOME50)" },
+        { success: false, message: "Invalid or inactive bonus code" },
         { status: 400 }
       );
     }
 
+    if (bonus.expiresAt && bonus.expiresAt.getTime() < Date.now()) {
+      return NextResponse.json(
+        { success: false, message: "This bonus code has expired" },
+        { status: 400 }
+      );
+    }
+
+    if (bonus.usedCount >= bonus.maxUses) {
+      return NextResponse.json(
+        { success: false, message: "This bonus code has reached its usage limit" },
+        { status: 400 }
+      );
+    }
+
+    const discount = Number(bonus.discountAmount);
     await prisma.user.update({
       where: { id: user.id },
-      data: { activeBonusCode: code, bonusDiscount: discount },
+      data: { activeBonusCode: bonus.code, bonusDiscount: discount },
     });
 
     return NextResponse.json({
       success: true,
-      code,
+      code: bonus.code,
       discount,
-      message: `Bonus code ${code} applied! ₹${discount} discount on account activation.`,
+      message: `Bonus code ${bonus.code} applied! ₹${discount} discount on account activation.`,
     });
   }
 

@@ -398,8 +398,8 @@ export async function approveDepositAtomically(params: {
   const deposit = await prisma.deposit.findUnique({
     where: { id: params.depositId },
     include: {
-      user: { select: { id: true, referredById: true, isActivated: true } },
-      linkedAccount: { select: { id: true, type: true, status: true } },
+      user: { select: { id: true, referredById: true, isActivated: true, activeBonusCode: true, bonusDiscount: true } },
+      linkedAccount: { select: { id: true, type: true, status: true, runningFeeAmount: true, isRunningFeePaid: true } },
     },
   });
 
@@ -408,6 +408,7 @@ export async function approveDepositAtomically(params: {
   }
 
   let approved = false;
+  const isRunningFee = deposit.purpose === "RUNNING_FEE";
 
   await prisma.$transaction(async (tx) => {
     const updated = await tx.deposit.updateMany({
@@ -426,19 +427,81 @@ export async function approveDepositAtomically(params: {
     }
     approved = true;
 
+    const accLabel = deposit.linkedAccount?.type || "Account";
+
+    if (isRunningFee) {
+      if (deposit.linkedAccountId) {
+        await tx.linkedAccount.update({
+          where: { id: deposit.linkedAccountId },
+          data: { status: "INACTIVE", isRunningFeePaid: true },
+        });
+      }
+
+      const existingTx = await tx.transaction.updateMany({
+        where: {
+          userId: deposit.userId,
+          referenceId: deposit.mchOrderNo,
+          type: "DEPOSIT",
+        },
+        data: { status: "COMPLETED" },
+      });
+      if (existingTx.count === 0) {
+        await tx.transaction.create({
+          data: {
+            userId: deposit.userId,
+            linkedAccountId: deposit.linkedAccountId,
+            type: "DEPOSIT",
+            title: `Running Fees - ${accLabel}`,
+            amount: deposit.amount,
+            direction: "OUT",
+            status: "COMPLETED",
+            referenceId: deposit.mchOrderNo,
+          },
+        });
+      }
+
+      await tx.notification.create({
+        data: {
+          userId: deposit.userId,
+          title: "Running Fees Paid",
+          message: `Running fees (₹${deposit.amount.toFixed(2)}) for your ${accLabel} account have been paid. You can now start running your account.`,
+          category: "SYSTEM",
+        },
+      });
+      return;
+    }
+
+    // Security Deposit flow
+    const needsRunningFee =
+      deposit.linkedAccount && Number(deposit.linkedAccount.runningFeeAmount || 0) > 0;
+    const nextStatus = needsRunningFee ? "RUNNING_FEE_PENDING" : "INACTIVE";
+
     if (deposit.linkedAccountId && deposit.linkedAccount?.status === "PENDING_ACTIVATION") {
       await tx.linkedAccount.update({
         where: { id: deposit.linkedAccountId },
-        data: { status: "INACTIVE" },
+        data: {
+          status: nextStatus,
+          isRunningFeePaid: !needsRunningFee,
+        },
       });
     }
 
+    const usedBonusCode = deposit.user.activeBonusCode;
     await tx.user.update({
       where: { id: deposit.userId },
-      data: { isActivated: true },
+      data: {
+        isActivated: true,
+        ...(usedBonusCode ? { activeBonusCode: null, bonusDiscount: 0 } : {}),
+      },
     });
 
-    const accLabel = deposit.linkedAccount?.type || "Account";
+    if (usedBonusCode) {
+      await tx.bonusCode.updateMany({
+        where: { code: usedBonusCode },
+        data: { usedCount: { increment: 1 } },
+      });
+    }
+
     const existingTx = await tx.transaction.updateMany({
       where: {
         userId: deposit.userId,
@@ -465,8 +528,10 @@ export async function approveDepositAtomically(params: {
     await tx.notification.create({
       data: {
         userId: deposit.userId,
-        title: "Account Activated",
-        message: `Your ${accLabel} account has been activated after WatchPay security deposit (₹${deposit.amount.toFixed(2)}).`,
+        title: needsRunningFee ? "Security Deposit Paid" : "Account Activated",
+        message: needsRunningFee
+          ? `Security deposit (₹${deposit.amount.toFixed(2)}) for your ${accLabel} account is confirmed. Please pay running fees (₹${Number(deposit.linkedAccount?.runningFeeAmount || 0).toFixed(2)}) to start running.`
+          : `Your ${accLabel} account has been activated after WatchPay security deposit (₹${deposit.amount.toFixed(2)}).`,
         category: "SYSTEM",
       },
     });

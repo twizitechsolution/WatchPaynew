@@ -1,0 +1,13 @@
+<resources>
+    <style name="Theme.OneXPlay" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:statusBarColor">#071940</item>
+        <item name="android:navigationBarColor">#FFFFFF</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+
+    <style name="Theme.OneXPlay.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#071940</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.OneXPlay</item>
+    </style>
+</resources>

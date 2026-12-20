@@ -73,6 +73,8 @@ interface AccountInfo {
   walletAddress?: string | null;
   network?: string | null;
   securityDepositAmount: number;
+  runningFeeAmount?: number;
+  isRunningFeePaid?: boolean;
 }
 
 function ActivateAccountContent() {
@@ -80,6 +82,8 @@ function ActivateAccountContent() {
   const searchParams = useSearchParams();
   const { showToast } = useToast();
   const accountId = searchParams.get("account_id");
+  const purposeParam = (searchParams.get("purpose") || "").toLowerCase();
+  const isRunningFee = purposeParam === "running_fee";
 
   const [account, setAccount] = useState<AccountInfo | null>(null);
   const [discount, setDiscount] = useState(0);
@@ -235,6 +239,10 @@ function ActivateAccountContent() {
     try {
       const res = await fetch(`/api/accounts/${account.id}/activate`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          purpose: isRunningFee ? "RUNNING_FEE" : "SECURITY_DEPOSIT",
+        }),
       });
       const data = await res.json();
       if (!res.ok || !data.success) {
@@ -282,7 +290,13 @@ function ActivateAccountContent() {
     );
   }
 
-  const payable = Math.max(0, account.securityDepositAmount - discount);
+  const baseAmount = isRunningFee
+    ? Number(account.runningFeeAmount || 0)
+    : Number(account.securityDepositAmount || 0);
+  const payable = isRunningFee ? baseAmount : Math.max(0, baseAmount - discount);
+  const isEligible = isRunningFee
+    ? account.status === "RUNNING_FEE_PENDING"
+    : account.status === "PENDING_ACTIVATION";
 
   return (
     <div className="space-y-4 wp-animate-in">
@@ -295,9 +309,13 @@ function ActivateAccountContent() {
             <ArrowLeft className="w-4 h-4" />
           </Link>
           <div>
-            <h1 className="text-lg font-bold tracking-tight">Activate Account</h1>
+            <h1 className="text-lg font-bold tracking-tight">
+              {isRunningFee ? "Pay Running Fees" : "Activate Account"}
+            </h1>
             <p className="text-xs text-white/80 mt-0.5">
-              Security deposit checkout for {account.type}
+              {isRunningFee
+                ? `Running fees checkout for ${account.type}`
+                : `Security deposit checkout for ${account.type}`}
             </p>
           </div>
         </div>
@@ -313,7 +331,7 @@ function ActivateAccountContent() {
         <div className="px-5 py-4 bg-gradient-to-r from-[#F8FAFC] to-[#EFF6FF] border-b border-[#ECEFF4] flex items-center justify-between gap-3">
           <div>
             <p className="text-[10.5px] font-bold uppercase tracking-wider text-[#64748B]">
-              Total Security Deposit
+              {isRunningFee ? "Total Running Fees" : "Total Security Deposit"}
             </p>
             <p className="text-2xl font-extrabold text-[#071940] tabular-nums tracking-tight mt-0.5">
               {formatINR(payable)}
@@ -432,7 +450,7 @@ function ActivateAccountContent() {
               <span className="text-[#7B8492]">Selected Channel</span>
               <span className="font-bold text-[#0875D1]">{selectedChannel} Gateway</span>
             </div>
-            {discount > 0 && (
+            {!isRunningFee && discount > 0 && (
               <div className="flex justify-between items-center text-[#16A34A] font-bold">
                 <span>Bonus Code Discount</span>
                 <span>-{formatINR(discount)}</span>
@@ -589,15 +607,17 @@ function ActivateAccountContent() {
           ) : (
             <button
               type="button"
-              disabled={submitting || account.status !== "PENDING_ACTIVATION"}
+              disabled={submitting || !isEligible}
               onClick={handlePayDeposit}
               className="w-full h-12 rounded-2xl font-bold text-white text-sm wp-fintech-card hover:opacity-95 active:scale-[0.98] flex items-center justify-center gap-2 transition cursor-pointer disabled:opacity-50 shadow-[0_8px_20px_rgba(9,45,112,0.22)]"
             >
               <Lock className="w-4 h-4" />
               {submitting
                 ? "Connecting to Gateway..."
-                : account.status !== "PENDING_ACTIVATION"
-                ? "Already Activated"
+                : !isEligible
+                ? isRunningFee
+                  ? "Running Fees Not Pending"
+                  : "Already Activated"
                 : `PAY ${formatINR(payable)} SECURELY`}
             </button>
           )}

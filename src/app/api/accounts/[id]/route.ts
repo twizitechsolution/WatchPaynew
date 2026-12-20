@@ -36,6 +36,8 @@ export async function GET(
       walletQrUrl: true,
       network: true,
       securityDepositAmount: true,
+      runningFeeAmount: true,
+      isRunningFeePaid: true,
       createdAt: true,
     },
   });
