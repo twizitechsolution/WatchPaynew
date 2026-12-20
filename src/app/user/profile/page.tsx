@@ -453,15 +453,15 @@ export default function ProfilePage() {
         </button>
 
         <a
-          href="/downloads/1xplay.apk"
-          download="1xplay.apk"
+          href="/downloads/1xpay.apk"
+          download="1xpay.apk"
           className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-[#F5F6FA]/70 transition"
         >
           <span className="flex items-center gap-3.5 text-sm font-semibold text-[#303B4D]">
             <span className="w-10 h-10 rounded-xl bg-[#EAF3FF] text-[#0875D1] flex items-center justify-center shrink-0">
               <Download className="w-5 h-5" />
             </span>
-            Download App (1x Play)
+            App Download
           </span>
           <ChevronRight className="w-4 h-4 text-[#B0B8C4]" />
         </a>

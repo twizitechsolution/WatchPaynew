@@ -31,6 +31,8 @@ import {
   Gift,
   Link2,
   Coins,
+  ChevronLeft,
+  ChevronRight,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -222,6 +224,56 @@ const NAV_GROUPS: {
   },
 ];
 
+const PAGE_SIZE = 20;
+
+function PaginationBar({
+  total,
+  page,
+  onPageChange,
+}: {
+  total: number;
+  page: number;
+  onPageChange: (nextPage: number) => void;
+}) {
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  const startIdx = total === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const endIdx = Math.min(total, safePage * PAGE_SIZE);
+
+  return (
+    <div className="px-4 py-3 border-t border-[#ECEFF4] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2 text-xs">
+      <span className="text-[#7B8492] font-medium">
+        Showing <strong className="text-[#071940]">{startIdx}</strong>–
+        <strong className="text-[#071940]">{endIdx}</strong> of{" "}
+        <strong className="text-[#071940]">{total}</strong> records (20/page)
+      </span>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          disabled={safePage <= 1}
+          onClick={() => onPageChange(safePage - 1)}
+          className="h-8 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#303B4D] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          Prev
+        </button>
+        <span className="px-2.5 text-[#071940] font-bold tabular-nums">
+          Page {safePage} / {totalPages}
+        </span>
+        <button
+          type="button"
+          disabled={safePage >= totalPages}
+          onClick={() => onPageChange(safePage + 1)}
+          className="h-8 px-2.5 rounded-lg border border-[#E2E8F0] bg-white text-[#303B4D] font-semibold inline-flex items-center gap-1 cursor-pointer hover:bg-slate-50 disabled:opacity-40 disabled:cursor-not-allowed"
+        >
+          Next
+          <ChevronRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
+    </div>
+  );
+}
+
 export default function AdminDashboardPage() {
   const router = useRouter();
   const [tab, setTab] = useState<Tab>("overview");
@@ -235,8 +287,25 @@ export default function AdminDashboardPage() {
   const [userFilter, setUserFilter] = useState<"ALL" | "ACTIVE" | "STOPPED">("ALL");
   const [accountSearch, setAccountSearch] = useState("");
   const [accountTypeFilter, setAccountTypeFilter] = useState("ALL");
+  const [depositSearch, setDepositSearch] = useState("");
+  const [depositStatusFilter, setDepositStatusFilter] = useState("ALL");
   const [txSearch, setTxSearch] = useState("");
   const [txTypeFilter, setTxTypeFilter] = useState("ALL");
+  const [withdrawalSearch, setWithdrawalSearch] = useState("");
+  const [withdrawalStatusFilter, setWithdrawalStatusFilter] = useState("ALL");
+  const [bonusSearch, setBonusSearch] = useState("");
+  const [bonusStatusFilter, setBonusStatusFilter] = useState<"ALL" | "ACTIVE" | "DISABLED">("ALL");
+  const [ticketSearch, setTicketSearch] = useState("");
+  const [ticketStatusFilter, setTicketStatusFilter] = useState("ALL");
+
+  // Pagination (20 items per page)
+  const [usersPage, setUsersPage] = useState(1);
+  const [accountsPage, setAccountsPage] = useState(1);
+  const [depositsPage, setDepositsPage] = useState(1);
+  const [txPage, setTxPage] = useState(1);
+  const [withdrawalsPage, setWithdrawalsPage] = useState(1);
+  const [bonusesPage, setBonusesPage] = useState(1);
+  const [ticketsPage, setTicketsPage] = useState(1);
 
   // Edit User Modal
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
@@ -838,6 +907,100 @@ export default function AdminDashboardPage() {
     });
   }, [data, txSearch, txTypeFilter]);
 
+  const filteredDeposits = useMemo(() => {
+    if (!data) return [];
+    const q = depositSearch.trim().toLowerCase();
+    return data.deposits.filter((d) => {
+      if (depositStatusFilter !== "ALL" && d.status.toLowerCase() !== depositStatusFilter.toLowerCase()) return false;
+      if (!q) return true;
+      return (
+        d.mchOrderNo.toLowerCase().includes(q) ||
+        (d.utrRef || "").toLowerCase().includes(q) ||
+        (d.gatewayOrderNo || "").toLowerCase().includes(q) ||
+        d.user.name.toLowerCase().includes(q) ||
+        d.user.mobile.includes(q) ||
+        d.user.uid.toLowerCase().includes(q)
+      );
+    });
+  }, [data, depositSearch, depositStatusFilter]);
+
+  const filteredWithdrawals = useMemo(() => {
+    if (!data) return [];
+    const q = withdrawalSearch.trim().toLowerCase();
+    return data.withdrawals.filter((w) => {
+      if (withdrawalStatusFilter !== "ALL" && w.status !== withdrawalStatusFilter) return false;
+      if (!q) return true;
+      return (
+        w.methodLabel.toLowerCase().includes(q) ||
+        w.user.name.toLowerCase().includes(q) ||
+        w.user.mobile.includes(q) ||
+        w.user.uid.toLowerCase().includes(q)
+      );
+    });
+  }, [data, withdrawalSearch, withdrawalStatusFilter]);
+
+  const filteredBonusCodes = useMemo(() => {
+    const q = bonusSearch.trim().toLowerCase();
+    return bonusCodes.filter((b) => {
+      if (bonusStatusFilter === "ACTIVE" && !b.isActive) return false;
+      if (bonusStatusFilter === "DISABLED" && b.isActive) return false;
+      if (!q) return true;
+      return b.code.toLowerCase().includes(q);
+    });
+  }, [bonusCodes, bonusSearch, bonusStatusFilter]);
+
+  const filteredTickets = useMemo(() => {
+    if (!data) return [];
+    const q = ticketSearch.trim().toLowerCase();
+    return data.tickets.filter((t) => {
+      if (ticketStatusFilter !== "ALL" && t.status !== ticketStatusFilter) return false;
+      if (!q) return true;
+      return (
+        t.subject.toLowerCase().includes(q) ||
+        t.category.toLowerCase().includes(q) ||
+        t.user.name.toLowerCase().includes(q) ||
+        t.user.mobile.includes(q)
+      );
+    });
+  }, [data, ticketSearch, ticketStatusFilter]);
+
+  useEffect(() => { setUsersPage(1); }, [userSearch, userFilter]);
+  useEffect(() => { setAccountsPage(1); }, [accountSearch, accountTypeFilter]);
+  useEffect(() => { setDepositsPage(1); }, [depositSearch, depositStatusFilter]);
+  useEffect(() => { setTxPage(1); }, [txSearch, txTypeFilter]);
+  useEffect(() => { setWithdrawalsPage(1); }, [withdrawalSearch, withdrawalStatusFilter]);
+  useEffect(() => { setBonusesPage(1); }, [bonusSearch, bonusStatusFilter]);
+  useEffect(() => { setTicketsPage(1); }, [ticketSearch, ticketStatusFilter]);
+
+  const paginatedUsers = useMemo(
+    () => filteredUsers.slice((usersPage - 1) * PAGE_SIZE, usersPage * PAGE_SIZE),
+    [filteredUsers, usersPage]
+  );
+  const paginatedAccounts = useMemo(
+    () => filteredAccounts.slice((accountsPage - 1) * PAGE_SIZE, accountsPage * PAGE_SIZE),
+    [filteredAccounts, accountsPage]
+  );
+  const paginatedDeposits = useMemo(
+    () => filteredDeposits.slice((depositsPage - 1) * PAGE_SIZE, depositsPage * PAGE_SIZE),
+    [filteredDeposits, depositsPage]
+  );
+  const paginatedTransactions = useMemo(
+    () => filteredTransactions.slice((txPage - 1) * PAGE_SIZE, txPage * PAGE_SIZE),
+    [filteredTransactions, txPage]
+  );
+  const paginatedWithdrawals = useMemo(
+    () => filteredWithdrawals.slice((withdrawalsPage - 1) * PAGE_SIZE, withdrawalsPage * PAGE_SIZE),
+    [filteredWithdrawals, withdrawalsPage]
+  );
+  const paginatedBonusCodes = useMemo(
+    () => filteredBonusCodes.slice((bonusesPage - 1) * PAGE_SIZE, bonusesPage * PAGE_SIZE),
+    [filteredBonusCodes, bonusesPage]
+  );
+  const paginatedTickets = useMemo(
+    () => filteredTickets.slice((ticketsPage - 1) * PAGE_SIZE, ticketsPage * PAGE_SIZE),
+    [filteredTickets, ticketsPage]
+  );
+
   function exportTransactionsCsv() {
     const rows = [
       ["Reference", "User", "Mobile", "Type", "Title", "Direction", "Amount", "Status", "Date"],
@@ -867,9 +1030,9 @@ export default function AdminDashboardPage() {
     NAV_GROUPS.flatMap((g) => g.items).find((i) => i.id === tab)?.title || "Admin Console";
 
   return (
-    <div className="min-h-screen bg-[#F4F6FA] text-[#303B4D] flex">
-      {/* Desktop Left Sidebar */}
-      <aside className="hidden lg:flex lg:flex-col w-64 bg-[#071940] text-white shrink-0 sticky top-0 h-screen border-r border-[#0F2A5C]">
+    <div className="h-screen overflow-hidden bg-[#F4F6FA] text-[#303B4D] flex">
+      {/* Desktop Left Sidebar (Strictly Fixed) */}
+      <aside className="hidden lg:flex lg:flex-col w-64 bg-[#071940] text-white shrink-0 fixed inset-y-0 left-0 h-screen z-30 border-r border-[#0F2A5C]">
         <div className="h-16 px-5 flex items-center justify-between border-b border-white/10">
           <img
             src="/assets/img/1xpay-logo.png?v=2"
@@ -978,9 +1141,9 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white border-b border-[#ECEFF4] px-4 lg:px-6 flex items-center justify-between sticky top-0 z-20">
+      {/* Main Content Area (Independent Scroll Container) */}
+      <div className="flex-1 lg:pl-64 h-screen flex flex-col min-w-0 overflow-hidden">
+        <header className="h-16 bg-white border-b border-[#ECEFF4] px-4 lg:px-6 flex items-center justify-between shrink-0 z-20">
           <div className="flex items-center gap-3">
             <button
               type="button"
@@ -1025,7 +1188,8 @@ export default function AdminDashboardPage() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 lg:p-6 max-w-7xl w-full mx-auto space-y-6">
+        <main className="flex-1 overflow-y-auto p-4 lg:p-6">
+          <div className="max-w-7xl w-full mx-auto space-y-6">
           {loading || !data ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 animate-pulse">
               {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
@@ -1268,7 +1432,7 @@ export default function AdminDashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#ECEFF4]">
-                          {filteredUsers.map((u) => (
+                          {paginatedUsers.map((u) => (
                             <tr key={u.id} className="hover:bg-[#F8FAFC]">
                               <td className="px-4 py-3">
                                 <div className="font-bold text-[#071940]">{u.name}</div>
@@ -1314,6 +1478,11 @@ export default function AdminDashboardPage() {
                         </tbody>
                       </table>
                     </div>
+                    <PaginationBar
+                      total={filteredUsers.length}
+                      page={usersPage}
+                      onPageChange={setUsersPage}
+                    />
                   </div>
                 </div>
               )}
@@ -1362,7 +1531,7 @@ export default function AdminDashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#ECEFF4]">
-                          {filteredAccounts.map((a) => (
+                          {paginatedAccounts.map((a) => (
                             <tr key={a.id} className="hover:bg-[#F8FAFC]">
                               <td className="px-4 py-3">
                                 <div className="font-bold text-[#071940]">{a.user.name}</div>
@@ -1419,6 +1588,11 @@ export default function AdminDashboardPage() {
                         </tbody>
                       </table>
                     </div>
+                    <PaginationBar
+                      total={filteredAccounts.length}
+                      page={accountsPage}
+                      onPageChange={setAccountsPage}
+                    />
                   </div>
                 </div>
               )}
@@ -1451,6 +1625,32 @@ export default function AdminDashboardPage() {
                     </div>
                   </div>
 
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] p-3 flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="w-4 h-4 text-[#7B8492] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={depositSearch}
+                        onChange={(e) => setDepositSearch(e.target.value)}
+                        placeholder="Search order no, UTR, user, mobile or UID..."
+                        className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#ECEFF4] text-xs focus:outline-none focus:border-[#0875D1]"
+                      />
+                    </div>
+                    <div className="w-44">
+                      <CustomSelect
+                        value={depositStatusFilter}
+                        onChange={setDepositStatusFilter}
+                        options={[
+                          { value: "ALL", label: "All Statuses" },
+                          { value: "pending", label: "Pending" },
+                          { value: "approved", label: "Approved" },
+                          { value: "failed", label: "Failed" },
+                          { value: "rejected", label: "Rejected" },
+                        ]}
+                      />
+                    </div>
+                  </div>
+
                   <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden shadow-xs">
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
@@ -1467,14 +1667,14 @@ export default function AdminDashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#ECEFF4]">
-                          {data.deposits.length === 0 ? (
+                          {paginatedDeposits.length === 0 ? (
                             <tr>
                               <td colSpan={8} className="px-4 py-8 text-center text-[#7B8492]">
-                                No deposit orders recorded yet.
+                                No matching deposit orders found.
                               </td>
                             </tr>
                           ) : (
-                            data.deposits.map((d) => (
+                            paginatedDeposits.map((d) => (
                               <tr key={d.id} className="hover:bg-[#F8FAFC]">
                                 <td className="px-4 py-3 font-mono font-bold text-[#071940]">
                                   {d.mchOrderNo}
@@ -1533,6 +1733,11 @@ export default function AdminDashboardPage() {
                         </tbody>
                       </table>
                     </div>
+                    <PaginationBar
+                      total={filteredDeposits.length}
+                      page={depositsPage}
+                      onPageChange={setDepositsPage}
+                    />
                   </div>
                 </div>
               )}
@@ -1588,7 +1793,7 @@ export default function AdminDashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#ECEFF4]">
-                          {filteredTransactions.map((t) => (
+                          {paginatedTransactions.map((t) => (
                             <tr key={t.id} className="hover:bg-[#F8FAFC]">
                               <td className="px-4 py-3 font-mono text-[11px]">{t.referenceId}</td>
                               <td className="px-4 py-3">
@@ -1612,27 +1817,65 @@ export default function AdminDashboardPage() {
                         </tbody>
                       </table>
                     </div>
+                    <PaginationBar
+                      total={filteredTransactions.length}
+                      page={txPage}
+                      onPageChange={setTxPage}
+                    />
                   </div>
                 </div>
               )}
 
               {/* WITHDRAWALS */}
               {tab === "withdrawals" && (
-                <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden shadow-xs">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead className="bg-[#F8FAFC] text-[#7B8492] border-b border-[#ECEFF4]">
-                        <tr>
-                          <th className="text-left px-4 py-3 font-semibold">User</th>
-                          <th className="text-left px-4 py-3 font-semibold">Method</th>
-                          <th className="text-right px-4 py-3 font-semibold">Amount</th>
-                          <th className="text-left px-4 py-3 font-semibold">Status</th>
-                          <th className="text-left px-4 py-3 font-semibold">Date</th>
-                          <th className="text-right px-4 py-3 font-semibold">Action</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#ECEFF4]">
-                        {data.withdrawals.map((w) => (
+                <div className="space-y-4">
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] p-3 flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="w-4 h-4 text-[#7B8492] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={withdrawalSearch}
+                        onChange={(e) => setWithdrawalSearch(e.target.value)}
+                        placeholder="Search user, UID, mobile or method..."
+                        className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#ECEFF4] text-xs focus:outline-none focus:border-[#0875D1]"
+                      />
+                    </div>
+                    <div className="w-44">
+                      <CustomSelect
+                        value={withdrawalStatusFilter}
+                        onChange={setWithdrawalStatusFilter}
+                        options={[
+                          { value: "ALL", label: "All Statuses" },
+                          { value: "PENDING", label: "Pending" },
+                          { value: "COMPLETED", label: "Completed" },
+                          { value: "REJECTED", label: "Rejected" },
+                        ]}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead className="bg-[#F8FAFC] text-[#7B8492] border-b border-[#ECEFF4]">
+                          <tr>
+                            <th className="text-left px-4 py-3 font-semibold">User</th>
+                            <th className="text-left px-4 py-3 font-semibold">Method</th>
+                            <th className="text-right px-4 py-3 font-semibold">Amount</th>
+                            <th className="text-left px-4 py-3 font-semibold">Status</th>
+                            <th className="text-left px-4 py-3 font-semibold">Date</th>
+                            <th className="text-right px-4 py-3 font-semibold">Action</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#ECEFF4]">
+                          {paginatedWithdrawals.length === 0 ? (
+                            <tr>
+                              <td colSpan={6} className="px-4 py-8 text-center text-[#7B8492]">
+                                No matching withdrawals found.
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedWithdrawals.map((w) => (
                           <tr key={w.id} className="hover:bg-[#F8FAFC]">
                             <td className="px-4 py-3 font-medium">
                               <div className="font-bold text-[#071940]">{w.user.name}</div>
@@ -1698,9 +1941,16 @@ export default function AdminDashboardPage() {
                               )}
                             </td>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        ))
+                          )}
+                        </tbody>
+                      </table>
+                    </div>
+                    <PaginationBar
+                      total={filteredWithdrawals.length}
+                      page={withdrawalsPage}
+                      onPageChange={setWithdrawalsPage}
+                    />
                   </div>
                 </div>
               )}
@@ -2150,6 +2400,30 @@ export default function AdminDashboardPage() {
                     </div>
                   </form>
 
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] p-3 flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="w-4 h-4 text-[#7B8492] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={bonusSearch}
+                        onChange={(e) => setBonusSearch(e.target.value)}
+                        placeholder="Search bonus code..."
+                        className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#ECEFF4] text-xs focus:outline-none focus:border-[#0875D1]"
+                      />
+                    </div>
+                    <div className="w-40">
+                      <CustomSelect
+                        value={bonusStatusFilter}
+                        onChange={(v) => setBonusStatusFilter(v as "ALL" | "ACTIVE" | "DISABLED")}
+                        options={[
+                          { value: "ALL", label: "All Codes" },
+                          { value: "ACTIVE", label: "Active" },
+                          { value: "DISABLED", label: "Disabled" },
+                        ]}
+                      />
+                    </div>
+                  </div>
+
                   <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden shadow-xs">
                     <div className="overflow-x-auto">
                       <table className="w-full text-xs">
@@ -2163,14 +2437,14 @@ export default function AdminDashboardPage() {
                           </tr>
                         </thead>
                         <tbody className="divide-y divide-[#ECEFF4]">
-                          {bonusCodes.length === 0 ? (
+                          {paginatedBonusCodes.length === 0 ? (
                             <tr>
                               <td colSpan={5} className="px-4 py-8 text-center text-[#7B8492]">
-                                No bonus codes created yet.
+                                No matching bonus codes found.
                               </td>
                             </tr>
                           ) : (
-                            bonusCodes.map((b) => (
+                            paginatedBonusCodes.map((b) => (
                               <tr key={b.id} className="hover:bg-[#F8FAFC]">
                                 <td className="px-4 py-3 font-mono font-bold text-[#071940]">
                                   {b.code}
@@ -2215,6 +2489,11 @@ export default function AdminDashboardPage() {
                         </tbody>
                       </table>
                     </div>
+                    <PaginationBar
+                      total={filteredBonusCodes.length}
+                      page={bonusesPage}
+                      onPageChange={setBonusesPage}
+                    />
                   </div>
                 </div>
               )}
@@ -2278,27 +2557,54 @@ export default function AdminDashboardPage() {
 
               {/* SUPPORT TICKETS */}
               {tab === "tickets" && (
-                <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden shadow-xs">
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-xs">
-                      <thead className="bg-[#F8FAFC] text-[#7B8492] border-b border-[#ECEFF4]">
-                        <tr>
-                          <th className="text-left px-4 py-3 font-semibold">User</th>
-                          <th className="text-left px-4 py-3 font-semibold">Category</th>
-                          <th className="text-left px-4 py-3 font-semibold">Subject</th>
-                          <th className="text-left px-4 py-3 font-semibold">Status</th>
-                          <th className="text-right px-4 py-3 font-semibold">Update</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#ECEFF4]">
-                        {data.tickets.length === 0 ? (
+                <div className="space-y-4">
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] p-3 flex flex-wrap items-center gap-3">
+                    <div className="relative flex-1 min-w-[200px]">
+                      <Search className="w-4 h-4 text-[#7B8492] absolute left-3 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={ticketSearch}
+                        onChange={(e) => setTicketSearch(e.target.value)}
+                        placeholder="Search user, mobile, category or subject..."
+                        className="w-full h-9 pl-9 pr-3 rounded-xl border border-[#ECEFF4] text-xs focus:outline-none focus:border-[#0875D1]"
+                      />
+                    </div>
+                    <div className="w-44">
+                      <CustomSelect
+                        value={ticketStatusFilter}
+                        onChange={setTicketStatusFilter}
+                        options={[
+                          { value: "ALL", label: "All Statuses" },
+                          { value: "OPEN", label: "OPEN" },
+                          { value: "IN_PROGRESS", label: "IN_PROGRESS" },
+                          { value: "RESOLVED", label: "RESOLVED" },
+                          { value: "CLOSED", label: "CLOSED" },
+                        ]}
+                      />
+                    </div>
+                  </div>
+
+                  <div className="bg-white rounded-2xl border border-[#ECEFF4] overflow-hidden shadow-xs">
+                    <div className="overflow-x-auto">
+                      <table className="w-full text-xs">
+                        <thead className="bg-[#F8FAFC] text-[#7B8492] border-b border-[#ECEFF4]">
                           <tr>
-                            <td colSpan={5} className="px-4 py-8 text-center text-[#7B8492]">
-                              No support tickets found.
-                            </td>
+                            <th className="text-left px-4 py-3 font-semibold">User</th>
+                            <th className="text-left px-4 py-3 font-semibold">Category</th>
+                            <th className="text-left px-4 py-3 font-semibold">Subject</th>
+                            <th className="text-left px-4 py-3 font-semibold">Status</th>
+                            <th className="text-right px-4 py-3 font-semibold">Update</th>
                           </tr>
-                        ) : (
-                          data.tickets.map((t) => (
+                        </thead>
+                        <tbody className="divide-y divide-[#ECEFF4]">
+                          {paginatedTickets.length === 0 ? (
+                            <tr>
+                              <td colSpan={5} className="px-4 py-8 text-center text-[#7B8492]">
+                                No matching support tickets found.
+                              </td>
+                            </tr>
+                          ) : (
+                            paginatedTickets.map((t) => (
                           <tr key={t.id} className="hover:bg-[#F8FAFC]">
                             <td className="px-4 py-3">
                               <div className="font-semibold">{t.user.name}</div>
@@ -2327,6 +2633,12 @@ export default function AdminDashboardPage() {
                       </tbody>
                     </table>
                   </div>
+                  <PaginationBar
+                    total={filteredTickets.length}
+                    page={ticketsPage}
+                    onPageChange={setTicketsPage}
+                  />
+                </div>
                 </div>
               )}
 
@@ -2464,6 +2776,7 @@ export default function AdminDashboardPage() {
               )}
             </>
           )}
+          </div>
         </main>
       </div>
 

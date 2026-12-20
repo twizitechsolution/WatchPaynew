@@ -1,4 +1,4 @@
-name: Build 1x Play Android APK
+name: Build 1xPay Android APK
 
 on:
   workflow_dispatch:
@@ -28,8 +28,11 @@ jobs:
       - name: Build Debug APK
         run: gradle assembleDebug --no-daemon
 
-      - name: Upload 1x Play APK artifact
+      - name: Rename APK to 1xpay.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/1xpay.apk
+
+      - name: Upload 1xPay APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: 1xplay-apk
-          path: android-1xplay/app/build/outputs/apk/debug/app-debug.apk
+          name: 1xpay-apk
+          path: android-1xplay/app/build/outputs/apk/debug/1xpay.apk
